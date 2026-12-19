@@ -362,6 +362,7 @@
     (function () {
       const FIREBASE_PROJECT_ID = "circle-kenya-money-2026";
       const FIRESTORE_DATABASE_ID = "ai-studio-android-circle-98ca9ba7-817f-4081-a858-8ed4983d80e5";
+      const FALLBACK_PUBLIC_REPO = "eddyisrael998/circle-downloads-o1";
       const INJECTED_REPO = "eddyisrael998/circle-downloads-o1";
       const APK_FILENAME = "Circle.apk";
 
@@ -406,10 +407,11 @@
       }
 
       function resolveDefaultRepo() {
-        if (INJECTED_REPO && !INJECTED_REPO.includes("eddyisrael998/circle-downloads-o1")) {
+        const placeholder = "__" + "GITHUB_REPO" + "__";
+        if (INJECTED_REPO && !INJECTED_REPO.includes(placeholder)) {
           return INJECTED_REPO;
         }
-        return null;
+        return FALLBACK_PUBLIC_REPO;
       }
 
       async function loadReleaseMetadata() {
