@@ -165,6 +165,70 @@
       pointer-events: none;
     }
 
+    .invite-banner {
+      display: none;
+      margin: 0 auto 20px;
+      max-width: 520px;
+      text-align: left;
+      background: linear-gradient(135deg, rgba(217, 70, 239, 0.16), rgba(124, 58, 237, 0.2));
+      border: 1px solid rgba(245, 208, 254, 0.42);
+      border-radius: 18px;
+      padding: 14px 16px;
+    }
+
+    .invite-banner.visible {
+      display: block;
+    }
+
+    .invite-banner-header {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fde68a;
+      letter-spacing: 0.2px;
+      margin-bottom: 6px;
+    }
+
+    .invite-banner-text {
+      font-size: 13px;
+      color: #ede9fe;
+      margin-bottom: 10px;
+    }
+
+    .invite-code-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(9, 8, 20, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .invite-code-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #ffffff;
+    }
+
+    .copy-code-btn {
+      border: 1px solid rgba(245, 208, 254, 0.45);
+      background: rgba(217, 70, 239, 0.28);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .copy-code-btn:hover {
+      background: rgba(217, 70, 239, 0.44);
+    }
+
     .meta-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -296,6 +360,17 @@
       <p class="subtitle">
         Posts, Stories, Reels, CIRCLE Play, Messages, Business Marketplace, Hearts, and Official Gaming Hub — all in one signed Android app.
       </p>
+
+      <div id="inviteBanner" class="invite-banner" role="region" aria-label="Friend Invitation">
+        <div id="inviteBannerHeader" class="invite-banner-header">You've Been Invited to CIRCLE</div>
+        <p id="inviteBannerText" class="invite-banner-text">
+          Download the latest CIRCLE app below, sign in, then open Profile &rarr; Invite &amp; Referrals to enter your friend's code.
+        </p>
+        <div class="invite-code-row">
+          <span id="inviteCodeValue" class="invite-code-value"></span>
+          <button id="copyInviteCodeBtn" class="copy-code-btn" type="button">Copy Invite Code</button>
+        </div>
+      </div>
 
       <a id="downloadBtn" class="download-btn" href="#" rel="noopener noreferrer">
         <span>&#8681;</span>
@@ -509,6 +584,55 @@
         }
       }
 
+      function initReferralBanner() {
+        try {
+          const params = new URLSearchParams(window.location.search || "");
+          const rawRef = (params.get("ref") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+          const rawBy = (params.get("by") || "").trim().replace(/[^a-zA-Z0-9._]/g, "").slice(0, 30);
+
+          if (!/^[A-Z0-9]{6,20}$/.test(rawRef)) {
+            return;
+          }
+
+          const banner = document.getElementById("inviteBanner");
+          const header = document.getElementById("inviteBannerHeader");
+          const text = document.getElementById("inviteBannerText");
+          const codeEl = document.getElementById("inviteCodeValue");
+          const copyBtn = document.getElementById("copyInviteCodeBtn");
+
+          if (!banner || !header || !text || !codeEl || !copyBtn) return;
+
+          header.textContent = rawBy
+            ? "Invited by @" + rawBy + " to join CIRCLE"
+            : "You've Been Invited to Join CIRCLE";
+          text.textContent =
+            "Download the latest official CIRCLE APK below, sign in, then go to Profile -> Invite Friends & Referrals and paste this code:";
+          codeEl.textContent = rawRef;
+          banner.classList.add("visible");
+
+          copyBtn.addEventListener("click", function () {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(rawRef).then(
+                function () {
+                  copyBtn.textContent = "Code Copied!";
+                  setTimeout(function () {
+                    copyBtn.textContent = "Copy Invite Code";
+                  }, 2200);
+                },
+                function () {
+                  copyBtn.textContent = "Code: " + rawRef;
+                }
+              );
+            } else {
+              copyBtn.textContent = "Code: " + rawRef;
+            }
+          });
+        } catch (err) {
+          console.warn("Referral query parsing skipped:", err);
+        }
+      }
+
+      initReferralBanner();
       loadReleaseMetadata();
     })();
   </script>
