@@ -4,17 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="public, max-age=0, must-revalidate" />
-  <title>Download CIRCLE — Official Android App</title>
-  <meta name="description" content="Download the latest official signed Android APK for CIRCLE. Connect, play, stream, discover businesses, and compete in official tournaments." />
+  <title>CIRCLE by Circlora Technologies — Official Android App Download</title>
+  <meta name="description" content="Download the latest official signed CIRCLE Android APK by Circlora Technologies. Connect through Posts, Reels, CIRCLE Play cinema, Gaming Hub, CIRCLE Hearts, Messages, and Kenyan Business Marketplace." />
+  <meta property="og:title" content="CIRCLE — Kenya's All-in-One Social, Cinema, Gaming &amp; Business App" />
+  <meta property="og:description" content="Download the official signed CIRCLE Android app. Watch movies &amp; reels, play Esports &amp; Football Clubs, chat with voice notes &amp; CIRCLE Emojis, and discover local businesses." />
+  <meta property="og:image" content="assets/hero-showcase.jpg" />
+  <link rel="icon" type="image/png" href="assets/circle-logo.png" />
   <style>
     :root {
-      --bg-deep: #090814;
-      --bg-mid: #16112b;
-      --card-bg: rgba(25, 20, 48, 0.72);
+      --bg-deep: #070611;
+      --bg-mid: #15102a;
+      --card-bg: rgba(24, 19, 46, 0.78);
       --card-border: rgba(186, 138, 255, 0.24);
       --primary: #d946ef;
-      --primary-glow: rgba(217, 70, 239, 0.42);
+      --primary-glow: rgba(217, 70, 239, 0.44);
       --accent: #7c3aed;
+      --cyan: #22d3ee;
       --gold: #fbbf24;
       --green: #34d399;
       --text-main: #f8fafc;
@@ -27,24 +32,24 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       color: var(--text-main);
       background:
-        radial-gradient(circle at 15% 15%, rgba(217, 70, 239, 0.22), transparent 42%),
-        radial-gradient(circle at 85% 20%, rgba(124, 58, 237, 0.25), transparent 45%),
-        radial-gradient(circle at 50% 90%, rgba(251, 191, 36, 0.12), transparent 45%),
-        linear-gradient(160deg, var(--bg-deep) 0%, var(--bg-mid) 55%, #0c091a 100%);
+        radial-gradient(circle at 12% 10%, rgba(217, 70, 239, 0.24), transparent 42%),
+        radial-gradient(circle at 88% 16%, rgba(34, 211, 238, 0.2), transparent 44%),
+        radial-gradient(circle at 50% 88%, rgba(251, 191, 36, 0.14), transparent 48%),
+        linear-gradient(165deg, var(--bg-deep) 0%, var(--bg-mid) 54%, #0b0818 100%);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 28px 16px 48px;
-      line-height: 1.5;
+      padding: 24px 16px 56px;
+      line-height: 1.55;
     }
 
     .container {
       width: 100%;
-      max-width: 720px;
+      max-width: 920px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 22px;
     }
 
     .glass {
@@ -52,9 +57,58 @@
       border: 1px solid var(--card-border);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border-radius: 24px;
+      border-radius: 26px;
       padding: 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.46);
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      border-radius: 18px;
+      background: rgba(16, 12, 34, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: 0.4px;
+    }
+
+    .nav-brand img {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      object-fit: cover;
+      box-shadow: 0 4px 16px var(--primary-glow);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .nav-links a:hover {
+      color: var(--gold);
     }
 
     .hero {
@@ -63,19 +117,23 @@
       overflow: hidden;
     }
 
-    .brand-mark {
-      width: 80px;
-      height: 80px;
-      margin: 0 auto 16px;
-      border-radius: 22px;
-      background: linear-gradient(135deg, #ec4899, #8b5cf6, #3b82f6);
-      display: grid;
-      place-items: center;
-      font-size: 38px;
-      font-weight: 900;
-      color: #fff;
-      box-shadow: 0 12px 32px var(--primary-glow);
-      letter-spacing: -1px;
+    .brand-logo-wrap {
+      width: 92px;
+      height: 92px;
+      margin: 0 auto 14px;
+      border-radius: 24px;
+      padding: 4px;
+      background: linear-gradient(135deg, #ec4899, #8b5cf6, #22d3ee);
+      box-shadow: 0 14px 36px var(--primary-glow);
+    }
+
+    .brand-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      border-radius: 20px;
+      object-fit: cover;
+      display: block;
+      background: #120b24;
     }
 
     .pill-row {
@@ -102,13 +160,13 @@
 
     .pill.live {
       background: rgba(52, 211, 153, 0.14);
-      border-color: rgba(52, 211, 153, 0.4);
+      border-color: rgba(52, 211, 153, 0.42);
       color: var(--green);
     }
 
     .pill.version {
       background: rgba(251, 191, 36, 0.14);
-      border-color: rgba(251, 191, 36, 0.4);
+      border-color: rgba(251, 191, 36, 0.42);
       color: var(--gold);
     }
 
@@ -121,20 +179,56 @@
     }
 
     h1 {
-      font-size: clamp(28px, 5vw, 40px);
+      font-size: clamp(28px, 5vw, 44px);
       font-weight: 900;
-      letter-spacing: -0.6px;
-      margin-bottom: 8px;
-      background: linear-gradient(90deg, #fff, #f5d0fe, #fde68a);
+      letter-spacing: -0.7px;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #ffffff, #f5d0fe, #fde68a);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
     .subtitle {
       color: var(--text-muted);
-      font-size: 15px;
-      max-width: 520px;
-      margin: 0 auto 24px;
+      font-size: 15.5px;
+      max-width: 640px;
+      margin: 0 auto 22px;
+    }
+
+    .hero-banner-wrap {
+      margin: 22px auto 0;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+      position: relative;
+      background: #120b24;
+    }
+
+    .hero-banner-wrap img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hero-banner-caption {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 14px 18px;
+      background: linear-gradient(to top, rgba(7, 6, 17, 0.92), rgba(7, 6, 17, 0));
+      text-align: left;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    .download-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 8px;
     }
 
     .download-btn {
@@ -143,7 +237,7 @@
       justify-content: center;
       gap: 10px;
       width: 100%;
-      max-width: 380px;
+      max-width: 390px;
       padding: 16px 24px;
       border-radius: 16px;
       text-decoration: none;
@@ -151,13 +245,13 @@
       font-weight: 800;
       color: #ffffff;
       background: linear-gradient(135deg, #d946ef, #7c3aed);
-      box-shadow: 0 12px 30px var(--primary-glow);
+      box-shadow: 0 12px 32px var(--primary-glow);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
     .download-btn:hover {
       transform: translateY(-2px);
-      box-shadow: 0 16px 38px rgba(217, 70, 239, 0.55);
+      box-shadow: 0 16px 40px rgba(217, 70, 239, 0.56);
     }
 
     .download-btn[aria-disabled="true"] {
@@ -168,12 +262,12 @@
     .invite-banner {
       display: none;
       margin: 0 auto 20px;
-      max-width: 520px;
+      max-width: 580px;
       text-align: left;
-      background: linear-gradient(135deg, rgba(217, 70, 239, 0.16), rgba(124, 58, 237, 0.2));
-      border: 1px solid rgba(245, 208, 254, 0.42);
+      background: linear-gradient(135deg, rgba(217, 70, 239, 0.18), rgba(124, 58, 237, 0.22));
+      border: 1.5px solid rgba(251, 191, 36, 0.52);
       border-radius: 18px;
-      padding: 14px 16px;
+      padding: 16px 18px;
     }
 
     .invite-banner.visible {
@@ -181,7 +275,7 @@
     }
 
     .invite-banner-header {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
       color: #fde68a;
       letter-spacing: 0.2px;
@@ -200,33 +294,33 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-      background: rgba(9, 8, 20, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(9, 8, 20, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 12px;
       padding: 10px 12px;
     }
 
     .invite-code-value {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 800;
-      letter-spacing: 1.5px;
+      letter-spacing: 1.6px;
       color: #ffffff;
     }
 
     .copy-code-btn {
       border: 1px solid rgba(245, 208, 254, 0.45);
-      background: rgba(217, 70, 239, 0.28);
+      background: rgba(217, 70, 239, 0.32);
       color: #ffffff;
       font-size: 12px;
       font-weight: 700;
-      padding: 8px 12px;
+      padding: 8px 14px;
       border-radius: 10px;
       cursor: pointer;
     }
 
     .copy-code-btn:hover {
-      background: rgba(217, 70, 239, 0.44);
+      background: rgba(217, 70, 239, 0.48);
     }
 
     .meta-grid {
@@ -237,7 +331,7 @@
     }
 
     .meta-box {
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.045);
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 14px;
       padding: 12px 10px;
@@ -259,12 +353,89 @@
     }
 
     .section-title {
-      font-size: 17px;
-      font-weight: 800;
-      margin-bottom: 10px;
+      font-size: 19px;
+      font-weight: 900;
+      margin-bottom: 8px;
       display: flex;
       align-items: center;
       gap: 8px;
+      color: #ffffff;
+    }
+
+    .section-sub {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+
+    .module-card {
+      background: rgba(12, 10, 26, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .module-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(217, 70, 239, 0.5);
+    }
+
+    .module-card-img {
+      position: relative;
+      height: 164px;
+      overflow: hidden;
+      background: #140e29;
+    }
+
+    .module-card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .module-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      background: rgba(7, 6, 17, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: var(--gold);
+      backdrop-filter: blur(8px);
+    }
+
+    .module-card-body {
+      padding: 15px 16px 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .module-card-body h3 {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .module-card-body p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
     }
 
     .release-notes {
@@ -287,10 +458,10 @@
       display: flex;
       align-items: flex-start;
       gap: 12px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 14px;
-      padding: 12px 14px;
+      padding: 13px 15px;
     }
 
     .step-num {
@@ -316,55 +487,106 @@
       margin-bottom: 2px;
     }
 
-    .features {
+    .contact-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-top: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
     }
 
-    .feature-chip {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 14px;
-      padding: 12px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #ede9fe;
+    .contact-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      text-decoration: none;
+      color: #ffffff;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .contact-card:hover {
+      background: rgba(251, 191, 36, 0.12);
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+
+    .contact-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--gold);
+    }
+
+    .contact-value {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #ffffff;
+      word-break: break-word;
+    }
+
+    .contact-hint {
+      font-size: 12px;
+      color: var(--text-muted);
     }
 
     footer {
       text-align: center;
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--text-muted);
-      margin-top: 8px;
+      margin-top: 6px;
+      line-height: 1.7;
     }
 
-    @media (max-width: 560px) {
-      .glass { padding: 22px 18px; }
+    footer a {
+      color: #fde68a;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    @media (max-width: 580px) {
+      .glass { padding: 20px 16px; }
       .meta-grid { grid-template-columns: 1fr; }
+      .top-nav { justify-content: center; }
     }
   </style>
 </head>
 <body>
   <main class="container">
-    <section class="glass hero">
-      <div class="brand-mark" aria-hidden="true">C</div>
+    <nav class="top-nav" aria-label="CIRCLE Website Navigation">
+      <a class="nav-brand" href="#top">
+        <img src="assets/circle-logo.png" alt="CIRCLE logo" />
+        <span>CIRCLE</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">App Preview</a>
+        <a href="#install">How to Install</a>
+        <a href="#contact">Contact Us</a>
+      </div>
+    </nav>
+
+    <section class="glass hero" id="top">
+      <div class="brand-logo-wrap">
+        <img src="assets/circle-logo.png" alt="CIRCLE Official App Icon" />
+      </div>
       <div class="pill-row">
         <span class="pill live"><span class="dot"></span><span id="statusText">Checking live release...</span></span>
         <span class="pill version" id="versionPill">Version 1.0</span>
         <span class="pill">Android 9.0+</span>
+        <span class="pill">By Circlora Technologies</span>
       </div>
 
       <h1>CIRCLE for Android</h1>
       <p class="subtitle">
-        Posts, Stories, Reels, CIRCLE Play, Messages, Business Marketplace, Hearts, and Official Gaming Hub — all in one signed Android app.
+        Kenya's all-in-one super app for Posts, Short Reels, CIRCLE Play Movies &amp; Series, Gaming Hub Esports &amp; Football Clubs, Messages with Voice Notes &amp; CIRCLE Emojis, CIRCLE Hearts 18+ Dating, and Local Business &amp; Services.
       </p>
 
       <div id="inviteBanner" class="invite-banner" role="region" aria-label="Friend Invitation">
         <div id="inviteBannerHeader" class="invite-banner-header">You've Been Invited to CIRCLE</div>
         <p id="inviteBannerText" class="invite-banner-text">
-          Download the latest CIRCLE app below, sign in, then open Profile &rarr; Invite &amp; Referrals to enter your friend's code.
+          Download the latest CIRCLE app below, sign in with Google, then open Profile &rarr; Invite Friends &amp; Referrals to enter your friend's code.
         </p>
         <div class="invite-code-row">
           <span id="inviteCodeValue" class="invite-code-value"></span>
@@ -372,10 +594,12 @@
         </div>
       </div>
 
-      <a id="downloadBtn" class="download-btn" href="#" rel="noopener noreferrer">
-        <span>&#8681;</span>
-        <span id="downloadBtnLabel">Download CIRCLE APK</span>
-      </a>
+      <div class="download-actions">
+        <a id="downloadBtn" class="download-btn" href="#" rel="noopener noreferrer">
+          <span>&#8681;</span>
+          <span id="downloadBtnLabel">Download CIRCLE APK</span>
+        </a>
+      </div>
 
       <div class="meta-grid">
         <div class="meta-box">
@@ -391,6 +615,98 @@
           <div class="meta-value" id="metaUpdated">Checking...</div>
         </div>
       </div>
+
+      <div class="hero-banner-wrap">
+        <img src="assets/hero-showcase.jpg" alt="CIRCLE App Showcase — Social, Cinema, Gaming, Dating &amp; Business" loading="eager" />
+        <div class="hero-banner-caption">
+          One signed Android app &bull; Built in Kenya by Circlora Technologies &bull; Free to join
+        </div>
+      </div>
+    </section>
+
+    <section class="glass" id="features">
+      <h2 class="section-title">Explore What's Inside CIRCLE</h2>
+      <p class="section-sub">
+        Everything you love in one fast, vibrant Kenyan app — designed for creators, gamers, friends, shoppers, and businesses.
+      </p>
+      <div class="gallery-grid">
+        <article class="module-card">
+          <div class="module-card-img">
+            <img src="assets/feature-play.jpg" alt="CIRCLE Play Movies, Series, Podcasts &amp; Songs" loading="lazy" />
+            <span class="module-badge">CIRCLE PLAY</span>
+          </div>
+          <div class="module-card-body">
+            <h3>Movies, Series, Podcasts &amp; Songs</h3>
+            <p>Stream movies, series, songs, and podcasts with a 3-minute anywhere free preview on paid cinema so you can verify any movie before unlocking.</p>
+          </div>
+        </article>
+
+        <article class="module-card">
+          <div class="module-card-img">
+            <img src="assets/feature-reels.jpg" alt="CIRCLE Reels &amp; Creator Studio" loading="lazy" />
+            <span class="module-badge">REELS STUDIO</span>
+          </div>
+          <div class="module-card-body">
+            <h3>Text, Photo &amp; Video Reels</h3>
+            <p>Create full-screen reels with custom soundtracks, share rich reel previews straight into chats, download cleanly, and support creators with Golden Hearts.</p>
+          </div>
+        </article>
+
+        <article class="module-card">
+          <div class="module-card-img">
+            <img src="assets/feature-gaming.jpg" alt="CIRCLE Gaming Hub Esports and Football Clubs" loading="lazy" />
+            <span class="module-badge">GAMING HUB</span>
+          </div>
+          <div class="module-card-body">
+            <h3>Esports &amp; Football Clubs</h3>
+            <p>Starts with an automatic 5-day free Gaming Premium trial! Join COD Mobile, PUBG, and eFootball matches, official tournaments, full-screen football recaps, club elections, voice notes, and CIRCLE Emojis.</p>
+          </div>
+        </article>
+
+        <article class="module-card">
+          <div class="module-card-img">
+            <img src="assets/feature-messages.jpg" alt="CIRCLE Messages, Voice Notes, Streaks and CIRCLE Emojis" loading="lazy" />
+            <span class="module-badge">MESSAGES</span>
+          </div>
+          <div class="module-card-body">
+            <h3>Chats, Voice Notes &amp; CIRCLE Emojis</h3>
+            <p>Private 1:1 chats, group chats, daily streaks, voice notes with live playback, 45+ free Kenyan CIRCLE Emojis &amp; stickers, plus instant background notifications.</p>
+          </div>
+        </article>
+
+        <article class="module-card">
+          <div class="module-card-img">
+            <img src="assets/feature-hearts.jpg" alt="CIRCLE Hearts 18+ Dating" loading="lazy" />
+            <span class="module-badge">HEARTS 18+</span>
+          </div>
+          <div class="module-card-body">
+            <h3>CIRCLE Hearts (18+ Dating)</h3>
+            <p>Meet verified adults across Kenya with independent age and distance filters, real online presence, match chats with voice notes, and full account control.</p>
+          </div>
+        </article>
+
+        <article class="module-card">
+          <div class="module-card-img">
+            <img src="assets/feature-business.jpg" alt="CIRCLE Business Marketplace, Food Delivery and House Help" loading="lazy" />
+            <span class="module-badge">BUSINESS</span>
+          </div>
+          <div class="module-card-body">
+            <h3>Shops, Food, Services &amp; House Help</h3>
+            <p>Discover local shops, food &amp; catering, verified services, and 18+ House Help requests with structured booking, private chat unlock, and sponsored business ads.</p>
+          </div>
+        </article>
+
+        <article class="module-card">
+          <div class="module-card-img">
+            <img src="assets/feature-posts.jpg" alt="CIRCLE Posts, Stories, Profile Likes and Visitors" loading="lazy" />
+            <span class="module-badge">SOCIAL FEED</span>
+          </div>
+          <div class="module-card-body">
+            <h3>Posts, Stories &amp; Golden Profile Likes</h3>
+            <p>Share large photo and text posts, 24-hour stories, voice-note comments, Golden Profile Likes, and see who visited your profile.</p>
+          </div>
+        </article>
+      </div>
     </section>
 
     <section class="glass">
@@ -398,47 +714,55 @@
       <div id="releaseNotes" class="release-notes">Loading latest release notes...</div>
     </section>
 
-    <section class="glass">
-      <h2 class="section-title">How to Install on Android (100% Safe Official Build)</h2>
+    <section class="glass" id="install">
+      <h2 class="section-title">How to Install on Android (Official Signed Build)</h2>
       <div class="steps">
         <div class="step">
           <div class="step-num">1</div>
-          <p><strong>Tap "Download CIRCLE APK"</strong>Your browser downloads the official signed <code>Circle.apk</code> directly over HTTPS from CIRCLE's release server.</p>
+          <p><strong>Tap "Download CIRCLE APK" above</strong>Your browser downloads the official signed <code>Circle.apk</code> directly over HTTPS.</p>
         </div>
         <div class="step">
           <div class="step-num">2</div>
-          <p><strong>If Chrome says "File might be harmful" — Tap "Download anyway"</strong>Chrome displays that standard Android message for every direct <code>.apk</code> downloaded outside Google Play Store. CIRCLE is signed by the official publisher and safe to install.</p>
+          <p><strong>If Chrome shows "File might be harmful" — Tap "Download anyway"</strong>Android shows that standard notice for every app installed directly from a website outside Google Play Store. CIRCLE is officially signed by Circlora Technologies and safe to install.</p>
         </div>
         <div class="step">
           <div class="step-num">3</div>
-          <p><strong>Open &amp; Tap Install</strong>Tap <code>Circle.apk</code> in your notification bar or Downloads folder, allow installs from your browser if prompted, then sign in with Google. Future updates install cleanly without losing your data.</p>
+          <p><strong>Open &amp; Tap Install</strong>Tap <code>Circle.apk</code> in your notification bar or Downloads folder, allow installs from your browser if asked, then sign in with Google. Future updates install smoothly while keeping all your data.</p>
         </div>
       </div>
     </section>
 
-    <section class="glass">
-      <h2 class="section-title">Inside CIRCLE</h2>
-      <div class="features">
-        <div class="feature-chip">Posts, Stories &amp; Reels</div>
-        <div class="feature-chip">CIRCLE Play Media</div>
-        <div class="feature-chip">Gaming Hub &amp; Tournaments</div>
-        <div class="feature-chip">Business &amp; Services</div>
-        <div class="feature-chip">Private &amp; Group Chats</div>
-        <div class="feature-chip">CIRCLE Hearts</div>
+    <section class="glass" id="contact">
+      <h2 class="section-title">Contact Circlora Technologies</h2>
+      <p class="section-sub">
+        Need help installing CIRCLE, verifying your business, partnering with us, or reporting an issue? Reach our official Kenya team directly:
+      </p>
+      <div class="contact-grid">
+        <a class="contact-card" href="tel:+254743840105">
+          <span class="contact-label">Call / Phone Support</span>
+          <span class="contact-value">0743840105</span>
+          <span class="contact-hint">Tap to call Circlora Technologies Kenya (+254 743 840 105)</span>
+        </a>
+        <a class="contact-card" href="mailto:circloratechnologies@gmail.com">
+          <span class="contact-label">Official Email</span>
+          <span class="contact-value">circloratechnologies@gmail.com</span>
+          <span class="contact-hint">Support, business inquiries, merchant verification &amp; privacy</span>
+        </a>
+        <a class="contact-card" href="https://wa.me/254743840105" target="_blank" rel="noopener noreferrer">
+          <span class="contact-label">WhatsApp Support</span>
+          <span class="contact-value">Chat on 0743840105</span>
+          <span class="contact-hint">Quick assistance for downloads, accounts &amp; partnerships</span>
+        </a>
       </div>
-    </section>
 
-    <section class="glass" id="policies">
-      <h2 class="section-title">Payments, Policies &amp; Support (Kenya)</h2>
-      <div class="release-notes">
-        <p><strong>Platform &amp; Payments:</strong> CIRCLE is a Kenyan social, entertainment, gaming, and local business platform. In-app digital purchases, creator Golden Heart tips (60% creator / 40% platform), and creator wallet withdrawals are processed securely in KES via licensed M-PESA payment rails.</p>
-        <p style="margin-top:10px;"><strong>Refunds &amp; Withdrawals:</strong> Failed or cancelled M-PESA withdrawals are automatically reversed back to the user's CIRCLE wallet balance. Eligible purchase disputes or account support requests are handled directly by our Kenya support team.</p>
-        <p style="margin-top:10px;"><strong>Privacy &amp; Contact:</strong> User authentication is protected via Google Sign-In and encrypted HTTPS transport. For support, merchant verification, or privacy inquiries, contact <a href="mailto:eddyisrael998@gmail.com" style="color:#fde68a;font-weight:700;">eddyisrael998@gmail.com</a> (Nairobi, Kenya).</p>
+      <div class="release-notes" style="margin-top: 14px;">
+        <p><strong>Payments &amp; Safety (Kenya):</strong> CIRCLE is published by Circlora Technologies (Nairobi, Kenya). In-app digital purchases, creator Golden Heart tips, and creator wallet withdrawals are processed securely in KES via licensed M-PESA rails. Failed or cancelled withdrawals are automatically reversed back to the user's CIRCLE wallet balance. All authentication is protected with Google Sign-In over encrypted HTTPS.</p>
       </div>
     </section>
 
     <footer>
-      &copy; 2026 CIRCLE Kenya &bull; Official Android App Portal &bull; Served over HTTPS
+      &copy; 2026 <strong>Circlora Technologies</strong> &bull; CIRCLE Official Android App Portal<br />
+      Phone: <a href="tel:+254743840105">0743840105</a> &bull; Email: <a href="mailto:circloratechnologies@gmail.com">circloratechnologies@gmail.com</a>
     </footer>
   </main>
 
@@ -500,7 +824,7 @@
 
       async function loadReleaseMetadata() {
         let versionName = "1.0";
-        let notesText = "Latest official signed CIRCLE Android release with performance improvements and bug fixes.";
+        let notesText = "Latest official signed CIRCLE Android release with Esports & Football Club voice notes, CIRCLE Emojis, 5-day free Gaming Premium trial, Hearts voice notes, rich reel previews, and performance improvements.";
         let resolvedUrl = "";
         let updatedIso = "";
 
@@ -531,7 +855,7 @@
         }
 
         // 2. Fetch live build metadata from GitHub Releases API
-        const repoSlug = resolveDefaultRepo() || extractRepoFromUrl(resolvedUrl);
+        const repoSlug = extractRepoFromUrl(resolvedUrl) || resolveDefaultRepo();
         if (repoSlug) {
           const fallbackDirectUrl =
             "https://github.com/" + repoSlug + "/releases/latest/download/" + APK_FILENAME;
@@ -560,8 +884,8 @@
                 }
                 statusText.textContent = "Verified Release Ready";
               } else {
-                statusText.textContent = "Build Preparing on GitHub Actions";
-                metaSize.textContent = "Building...";
+                statusText.textContent = "Official Release Portal";
+                metaSize.textContent = "Signed APK";
               }
             } else {
               statusText.textContent = "Official Release Portal";
@@ -573,8 +897,8 @@
             metaSize.textContent = "Signed APK";
           }
         } else {
-          statusText.textContent = "Awaiting First GitHub Release";
-          metaSize.textContent = "Pending build";
+          statusText.textContent = "Official Release Portal";
+          metaSize.textContent = "Signed APK";
         }
 
         const cleanVersion = versionName.startsWith("v") ? versionName : "v" + versionName;
