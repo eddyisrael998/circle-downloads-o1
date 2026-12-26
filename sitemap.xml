@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://eddyisrael998.github.io/circle-downloads-o1/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://eddyisrael998.github.io/circle-downloads-o1/assets/circle-logo.png</image:loc>
+      <image:title>CIRCLE Official App Logo</image:title>
+      <image:caption>Official logo of the CIRCLE Android app by Circlora Technologies</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://eddyisrael998.github.io/circle-downloads-o1/assets/hero-showcase.jpg</image:loc>
+      <image:title>CIRCLE Android App Showcase</image:title>
+      <image:caption>CIRCLE — Posts, Reels, CIRCLE Play Cinema, Gaming Hub, Hearts, Messages and Business</image:caption>
+    </image:image>
+  </url>
+</urlset>

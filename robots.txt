@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://eddyisrael998.github.io/circle-downloads-o1/sitemap.xml

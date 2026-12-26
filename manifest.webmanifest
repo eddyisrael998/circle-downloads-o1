@@ -1,0 +1,32 @@
+{
+  "name": "CIRCLE — Official Android App",
+  "short_name": "CIRCLE",
+  "description": "Download the official CIRCLE Android app by Circlora Technologies. Posts, Reels, CIRCLE Play cinema, Gaming Hub, Hearts, Messages, and Kenyan Business Marketplace.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070611",
+  "theme_color": "#d946ef",
+  "lang": "en-KE",
+  "icons": [
+    {
+      "src": "assets/circle-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/circle-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "related_applications": [
+    {
+      "platform": "play",
+      "id": "com.aistudio.circle.mzkqpr",
+      "url": "https://eddyisrael998.github.io/circle-downloads-o1/"
+    }
+  ]
+}
