@@ -31,6 +31,21 @@
     </div>
   </div>
 
+  <!-- Live Universal App Update Banner (syncs automatically with public_app_release/latest & SW updates) -->
+  <div id="update-banner" class="install-banner update-banner hidden" role="status" aria-live="polite">
+    <div class="install-banner-left">
+      <img src="/assets/circle-logo.png" alt="CIRCLE" class="install-banner-icon" />
+      <div>
+        <strong id="update-banner-title">CIRCLE Update Available</strong>
+        <p id="update-banner-desc">A newer version of CIRCLE is live across Android, TV, PC &amp; iPhone.</p>
+      </div>
+    </div>
+    <div class="install-banner-actions">
+      <button id="update-banner-cta" class="btn btn-gold btn-sm" type="button">Update Now</button>
+      <button id="update-banner-close" class="btn btn-ghost btn-sm" type="button" aria-label="Dismiss update">✕</button>
+    </div>
+  </div>
+
   <!-- AUTH SCREEN (Signed-out state) -->
   <main id="auth-view" class="auth-shell">
     <div class="auth-card">
@@ -260,10 +275,33 @@
             <div id="tv-pair-feedback" class="alert hidden"></div>
           </div>
 
-          <!-- Install on PC, iPhone & Android TV -->
+          <!-- Invite Friends (Universal All-Devices Referral Link) -->
           <div class="card">
-            <h3>📱 Install CIRCLE Everywhere</h3>
+            <h3>🎁 Invite Friends (All Devices Link)</h3>
+            <p class="muted small">
+              Share one universal link that works on <strong>Android Phone, Android TV, PC &amp; iPhone</strong>.
+            </p>
+            <div id="incoming-ref-banner" class="alert alert-info hidden"></div>
+            <div class="referral-link-box">
+              <div id="profile-referral-url" class="referral-url-text">Loading your universal link…</div>
+              <div class="referral-actions">
+                <button id="btn-copy-referral" class="btn btn-primary btn-sm" type="button">Copy Universal Link</button>
+                <button id="btn-share-referral" class="btn btn-soft btn-sm" type="button">Share</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Install & Update CIRCLE Everywhere -->
+          <div class="card">
+            <h3>📱 Install &amp; Update CIRCLE Everywhere</h3>
             <div class="device-install-list">
+              <div class="device-row">
+                <div>
+                  <strong>App Version &amp; Updates</strong>
+                  <p id="profile-app-version" class="tiny muted">Checking latest release…</p>
+                </div>
+                <button id="profile-check-update-btn" class="btn btn-gold btn-sm" type="button">Check Updates</button>
+              </div>
               <div class="device-row">
                 <div>
                   <strong>PC &amp; Mac Desktop App</strong>
@@ -283,7 +321,7 @@
                   <strong>Android Phone &amp; Android TV</strong>
                   <p class="tiny muted">Universal Circle.apk works on phones and launches CIRCLE Play TV automatically on TVs.</p>
                 </div>
-                <a class="btn btn-ghost btn-sm" href="https://github.com/eddyisrael998/circle-downloads-o1/releases/latest/download/Circle.apk" target="_blank" rel="noopener">Download APK</a>
+                <a id="profile-universal-portal-link" class="btn btn-ghost btn-sm" href="/" target="_blank" rel="noopener">All Devices Portal</a>
               </div>
             </div>
             <div class="divider"></div>

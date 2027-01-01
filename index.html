@@ -741,7 +741,7 @@
           <span>&#8681;</span>
           <span id="downloadBtnLabel">Download CIRCLE APK</span>
         </a>
-        <a id="webAppBtn" class="webapp-btn" href="https://circle-kenya-money-2026.web.app/app/" rel="noopener noreferrer">
+        <a id="webAppBtn" class="webapp-btn" href="/app/" rel="noopener noreferrer">
           <span>&#9654;</span>
           <span>Open CIRCLE for PC &amp; iPhone</span>
         </a>
@@ -1026,7 +1026,7 @@
 
               if (apkAsset) {
                 if (apkAsset.browser_download_url && apkAsset.browser_download_url.startsWith("https://")) {
-                  resolvedUrl = resolvedUrl || apkAsset.browser_download_url;
+                  resolvedUrl = apkAsset.browser_download_url;
                 }
                 metaSize.textContent = formatBytes(apkAsset.size);
                 if (apkAsset.updated_at) {
@@ -1067,14 +1067,33 @@
         }
       }
 
+      function resolveBaseWebAppUrl() {
+        const host = (window.location.hostname || "").toLowerCase();
+        if (host.endsWith("github.io")) {
+          return "https://circle-kenya-money-2026.web.app/app/";
+        }
+        return "/app/";
+      }
+
       function initReferralBanner() {
         try {
+          const webAppBtn = document.getElementById("webAppBtn");
+          const baseWebAppUrl = resolveBaseWebAppUrl();
+          if (webAppBtn) {
+            webAppBtn.href = baseWebAppUrl;
+          }
+
           const params = new URLSearchParams(window.location.search || "");
           const rawRef = (params.get("ref") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
           const rawBy = (params.get("by") || "").trim().replace(/[^a-zA-Z0-9._]/g, "").slice(0, 30);
 
           if (!/^[A-Z0-9]{6,20}$/.test(rawRef)) {
             return;
+          }
+
+          if (webAppBtn) {
+            const forwardQuery = "?ref=" + encodeURIComponent(rawRef) + (rawBy ? "&by=" + encodeURIComponent(rawBy) : "");
+            webAppBtn.href = baseWebAppUrl + forwardQuery;
           }
 
           const banner = document.getElementById("inviteBanner");
@@ -1089,7 +1108,7 @@
             ? "Invited by @" + rawBy + " to join CIRCLE"
             : "You've Been Invited to Join CIRCLE";
           text.textContent =
-            "Download the latest official CIRCLE APK below, sign in, then go to Profile -> Invite Friends & Referrals and paste this code:";
+            "Download CIRCLE for Android/TV or open CIRCLE for PC & iPhone below, sign in with Google, and use this invite code:";
           codeEl.textContent = rawRef;
           banner.classList.add("visible");
 

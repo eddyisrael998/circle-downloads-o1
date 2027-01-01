@@ -1,4 +1,4 @@
-const CACHE_NAME = "circle-pwa-shell-v3";
+const CACHE_NAME = "circle-pwa-shell-v4";
 const SHELL_ASSETS = [
   "/app/",
   "/app/index.html",
@@ -13,6 +13,12 @@ self.addEventListener("install", (event) => {
     caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)).catch(() => {})
   );
   self.skipWaiting();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {

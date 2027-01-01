@@ -46,6 +46,9 @@ const db = getFirestore(app, FIRESTORE_DB_ID);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 
+const APP_WEB_DEFAULT_VERSION = "1.0";
+const UNIVERSAL_FALLBACK_ORIGIN = "https://circle-kenya-money-2026.web.app";
+
 // Global App State
 const state = {
   user: null,
@@ -57,6 +60,12 @@ const state = {
   mediaItems: [],
   entitlements: [],
   playPremium: null,
+  publicRelease: null,
+  myReferralCode: "",
+  incomingRefCode: "",
+  incomingRefBy: "",
+  swRegistration: null,
+  swUpdateReady: false,
   postsPublic: [],
   postsMine: [],
   posts: [],
@@ -222,13 +231,178 @@ async function callAuthedFunction(endpoint, payload) {
   return data;
 }
 
+function normalizeVersionStr(raw) {
+  return String(raw || "")
+    .trim()
+    .replace(/^v/i, "")
+    .split("-")[0]
+    .split("+")[0]
+    .trim();
+}
+
+function compareVersions(a, b) {
+  const pa = normalizeVersionStr(a).split(".").map((n) => parseInt(n.replace(/\D/g, ""), 10) || 0);
+  const pb = normalizeVersionStr(b).split(".").map((n) => parseInt(n.replace(/\D/g, ""), 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const va = pa[i] || 0;
+    const vb = pb[i] || 0;
+    if (va !== vb) return va - vb;
+  }
+  return 0;
+}
+
+function resolveUniversalSiteOrigin() {
+  const configured = String(state.publicRelease?.websiteUrl || "").trim().replace(/\/+$/, "");
+  if (
+    configured.startsWith("https://") &&
+    !configured.includes("github.io") &&
+    !configured.includes("netlify.app") &&
+    !configured.includes("github.com")
+  ) {
+    return configured;
+  }
+  if (window.location.origin && window.location.origin.startsWith("https://")) {
+    return window.location.origin.replace(/\/+$/, "");
+  }
+  return UNIVERSAL_FALLBACK_ORIGIN;
+}
+
+function buildUniversalReferralLink() {
+  const base = resolveUniversalSiteOrigin();
+  const code = String(state.myReferralCode || "").trim().toUpperCase();
+  if (!code) return `${base}/`;
+  const handle = String(state.profile?.username || "")
+    .trim()
+    .replace(/^@+/, "")
+    .replace(/[^a-zA-Z0-9._]/g, "")
+    .slice(0, 30);
+  return handle ? `${base}/?ref=${code}&by=${encodeURIComponent(handle)}` : `${base}/?ref=${code}`;
+}
+
+function captureIncomingReferralFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search || "");
+    const rawRef = (params.get("ref") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const rawBy = (params.get("by") || "").trim().replace(/[^a-zA-Z0-9._]/g, "").slice(0, 30);
+    if (/^[A-Z0-9]{6,20}$/.test(rawRef)) {
+      localStorage.setItem("circle_pending_ref_code", rawRef);
+      if (rawBy) localStorage.setItem("circle_pending_ref_by", rawBy);
+    }
+    state.incomingRefCode = localStorage.getItem("circle_pending_ref_code") || "";
+    state.incomingRefBy = localStorage.getItem("circle_pending_ref_by") || "";
+  } catch (_) {}
+}
+
+async function performWebAppUpdate() {
+  try {
+    showToast("Updating CIRCLE to the latest version…");
+    const liveVer = normalizeVersionStr(state.publicRelease?.versionName || "");
+    if (liveVer) {
+      localStorage.setItem("circle_web_ack_version", liveVer);
+    }
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    if (state.swRegistration) {
+      await state.swRegistration.update().catch(() => {});
+      if (state.swRegistration.waiting) {
+        state.swRegistration.waiting.postMessage({ type: "SKIP_WAITING" });
+      }
+    }
+  } catch (_) {}
+  window.location.reload();
+}
+
+function refreshUniversalUpdateUi() {
+  const rel = state.publicRelease;
+  const liveVer = normalizeVersionStr(rel?.versionName || "") || APP_WEB_DEFAULT_VERSION;
+  const ackVer = normalizeVersionStr(localStorage.getItem("circle_web_ack_version") || "") || APP_WEB_DEFAULT_VERSION;
+  if (!localStorage.getItem("circle_web_ack_version") && liveVer) {
+    localStorage.setItem("circle_web_ack_version", liveVer);
+  }
+  const hasNewRelease = compareVersions(liveVer, ackVer) > 0;
+  const updateReady = state.swUpdateReady || hasNewRelease;
+
+  const versionEl = $("profile-app-version");
+  if (versionEl) {
+    versionEl.textContent = updateReady
+      ? `Update v${liveVer} available (current v${ackVer}) • Universal sync`
+      : `Up to date (v${liveVer}) • Universal Phone, TV, PC & iPhone`;
+  }
+  const portalLink = $("profile-universal-portal-link");
+  if (portalLink) {
+    portalLink.href = `${resolveUniversalSiteOrigin()}/`;
+  }
+
+  const banner = $("update-banner");
+  if (!banner) return;
+  if (updateReady && !sessionStorage.getItem("circle_update_dismissed_" + liveVer)) {
+    $("update-banner-title").textContent = `CIRCLE v${liveVer} Update Available`;
+    $("update-banner-desc").textContent = rel?.releaseNotes
+      ? String(rel.releaseNotes).slice(0, 120)
+      : "Tap Update Now to refresh CIRCLE on PC & iPhone to the latest release.";
+    banner.classList.remove("hidden");
+  } else {
+    banner.classList.add("hidden");
+  }
+}
+
+function subscribePublicRelease() {
+  onSnapshot(doc(db, "public_app_release", "latest"), (snap) => {
+    state.publicRelease = snap.exists() ? snap.data() : null;
+    refreshUniversalUpdateUi();
+    renderProfileAndSidebar();
+  }, () => {
+    refreshUniversalUpdateUi();
+  });
+}
+
 // ============================================================
-// 1. PWA INSTALL HANDLING (PC Chrome/Edge + iPhone Safari)
+// 1. PWA INSTALL & LIVE UPDATE HANDLING (PC Chrome/Edge + iPhone Safari)
 // ============================================================
 function setupPwaInstall() {
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/app/sw.js", { scope: "/app/" }).catch(() => {});
+    navigator.serviceWorker.register("/app/sw.js", { scope: "/app/" }).then((reg) => {
+      state.swRegistration = reg;
+      if (reg.waiting) {
+        state.swUpdateReady = true;
+        refreshUniversalUpdateUi();
+      }
+      reg.addEventListener("updatefound", () => {
+        const nextWorker = reg.installing;
+        if (!nextWorker) return;
+        nextWorker.addEventListener("statechange", () => {
+          if (nextWorker.state === "installed" && navigator.serviceWorker.controller) {
+            state.swUpdateReady = true;
+            refreshUniversalUpdateUi();
+          }
+        });
+      });
+    }).catch(() => {});
   }
+
+  $("update-banner-cta").addEventListener("click", performWebAppUpdate);
+  $("update-banner-close").addEventListener("click", () => {
+    const liveVer = normalizeVersionStr(state.publicRelease?.versionName || "") || APP_WEB_DEFAULT_VERSION;
+    sessionStorage.setItem("circle_update_dismissed_" + liveVer, "1");
+    $("update-banner").classList.add("hidden");
+  });
+  $("profile-check-update-btn").addEventListener("click", async () => {
+    if (state.swRegistration) {
+      await state.swRegistration.update().catch(() => {});
+    }
+    const rel = state.publicRelease;
+    const liveVer = normalizeVersionStr(rel?.versionName || "") || APP_WEB_DEFAULT_VERSION;
+    const ackVer = normalizeVersionStr(localStorage.getItem("circle_web_ack_version") || "") || APP_WEB_DEFAULT_VERSION;
+    if (state.swUpdateReady || compareVersions(liveVer, ackVer) > 0) {
+      performWebAppUpdate();
+    } else {
+      showToast(`CIRCLE is up to date (v${liveVer}). Refreshing latest cache…`);
+      performWebAppUpdate();
+    }
+  });
 
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
@@ -337,6 +511,14 @@ function subscribeUserData(user) {
   state.unsubs.push(
     onSnapshot(doc(db, "publicProfiles", uid), (snap) => {
       state.profile = snap.exists() ? { id: snap.id, ...snap.data() } : null;
+      renderProfileAndSidebar();
+    }, () => {})
+  );
+
+  // 1b. User's referral code for universal all-devices invite sharing
+  state.unsubs.push(
+    onSnapshot(query(collection(db, "referralCodes"), where("ownerId", "==", uid), limit(1)), (snap) => {
+      state.myReferralCode = snap.empty ? "" : snap.docs[0].id;
       renderProfileAndSidebar();
     }, () => {})
   );
@@ -1483,6 +1665,22 @@ function renderProfileAndSidebar() {
     $("premium-status-desc").textContent = "Unlimited Movies & Series for KSh 150 / 30 days across PC, iPhone, Android & TV.";
     $("profile-premium-btn").classList.remove("hidden");
   }
+
+  // Universal Referral Link Card in Profile
+  const refUrlEl = $("profile-referral-url");
+  if (refUrlEl) {
+    refUrlEl.textContent = buildUniversalReferralLink();
+  }
+  const incomingBanner = $("incoming-ref-banner");
+  if (incomingBanner) {
+    if (state.incomingRefCode) {
+      const inviterTag = state.incomingRefBy ? ` from @${state.incomingRefBy}` : "";
+      incomingBanner.textContent = `Invite code${inviterTag}: ${state.incomingRefCode} (saved for your account)`;
+      incomingBanner.classList.remove("hidden");
+    } else {
+      incomingBanner.classList.add("hidden");
+    }
+  }
 }
 
 async function handleTvPairSubmit(e) {
@@ -1586,6 +1784,33 @@ function bindEvents() {
   $("chat-send-form").addEventListener("submit", handleSendChatMessage);
   $("tv-pair-form").addEventListener("submit", handleTvPairSubmit);
 
+  $("btn-copy-referral").addEventListener("click", async () => {
+    const link = buildUniversalReferralLink();
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast("Universal invite link copied!");
+    } catch (_) {
+      showToast(link);
+    }
+  });
+  $("btn-share-referral").addEventListener("click", async () => {
+    const link = buildUniversalReferralLink();
+    const codePart = state.myReferralCode ? ` Use my invite code: ${state.myReferralCode}.` : "";
+    const text = `Join me on CIRCLE for Android, TV, PC & iPhone! ${link}${codePart}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Join CIRCLE", text, url: link });
+        return;
+      } catch (_) {}
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("Universal invite message copied!");
+    } catch (_) {
+      showToast(link);
+    }
+  });
+
   // PC keyboard Escape & backdrop-click modal closing
   const closeCommentsModal = () => {
     $("comments-modal").classList.add("hidden");
@@ -1609,8 +1834,10 @@ function bindEvents() {
   setupPlayerPreviewGuard();
 }
 
+captureIncomingReferralFromUrl();
 setupPwaInstall();
 bindEvents();
+subscribePublicRelease();
 
 // Complete Google Sign-In redirect flow on iOS Safari if returning from redirect
 getRedirectResult(auth).catch((err) => {
