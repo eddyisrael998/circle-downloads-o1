@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CIRCLE — PC &amp; iPhone App</title>
+  <meta name="description" content="CIRCLE for PC, Mac, iPhone, and iPad — Movies, Series, Free Videos, Music, Podcasts, Posts, Reels, and real-time Messages." />
+  <meta name="theme-color" content="#070912" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CIRCLE" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/app/manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="/assets/circle-logo.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/circle-logo.png" />
+  <link rel="stylesheet" href="/app/styles.css" />
+</head>
+<body>
+  <!-- Smart Install Banner (PC one-click install OR iPhone Safari Add-to-Home-Screen guide) -->
+  <div id="install-banner" class="install-banner hidden" role="region" aria-label="Install CIRCLE App">
+    <div class="install-banner-left">
+      <img src="/assets/circle-logo.png" alt="CIRCLE" class="install-banner-icon" />
+      <div>
+        <strong id="install-banner-title">Install CIRCLE App</strong>
+        <p id="install-banner-desc">Add CIRCLE to your desktop or iPhone Home Screen for full-screen access.</p>
+      </div>
+    </div>
+    <div class="install-banner-actions">
+      <button id="install-banner-cta" class="btn btn-primary btn-sm" type="button">Install</button>
+      <button id="install-banner-close" class="btn btn-ghost btn-sm" type="button" aria-label="Dismiss">✕</button>
+    </div>
+  </div>
+
+  <!-- AUTH SCREEN (Signed-out state) -->
+  <main id="auth-view" class="auth-shell">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="logo-ring">
+          <img src="/assets/circle-logo.png" alt="CIRCLE official logo" />
+        </div>
+        <span class="chip chip-violet">PC • Mac • iPhone • iPad</span>
+        <h1>Welcome to CIRCLE</h1>
+        <p class="muted">
+          Stream Movies, Series, Free Videos, Music &amp; Podcasts, browse Posts &amp; Reels, chat in real time, and link your Android TV — all synced with your CIRCLE account.
+        </p>
+      </div>
+
+      <div class="auth-actions">
+        <button id="btn-google-signin" class="btn btn-primary btn-lg btn-block" type="button">
+          Continue with Google
+        </button>
+        <div id="auth-error" class="alert alert-error hidden" role="alert"></div>
+        <p class="tiny muted center">
+          Sign in with the same Google account you use on Android or Android TV so all your Movies, Play Premium, Chats, and Posts stay synced automatically.
+        </p>
+      </div>
+
+      <div class="auth-install-cards">
+        <div class="mini-card">
+          <strong>On PC / Mac</strong>
+          <span>Click <em>Install App</em> in Chrome or Edge to launch CIRCLE in its own desktop window.</span>
+        </div>
+        <div class="mini-card">
+          <strong>On iPhone / iPad</strong>
+          <span>Open in Safari → tap <em>Share ⎋</em> → <em>Add to Home Screen</em> for the native full-screen app.</span>
+        </div>
+      </div>
+
+      <div class="auth-footer">
+        <a href="/" class="link-muted">Need the Android Phone or Android TV APK? Download Portal →</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- MAIN AUTHENTICATED APP SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Desktop Sidebar (PC / Mac / Tablet) -->
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand">
+        <img src="/assets/circle-logo.png" alt="CIRCLE" class="brand-thumb" />
+        <div>
+          <div class="brand-title">CIRCLE</div>
+          <div id="sidebar-plan-badge" class="brand-sub">PC &amp; iOS Web</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="play" type="button">
+          <span class="nav-ico">🎬</span><span>CIRCLE Play</span>
+        </button>
+        <button class="nav-item" data-tab="posts" type="button">
+          <span class="nav-ico">✨</span><span>Posts</span>
+        </button>
+        <button class="nav-item" data-tab="reels" type="button">
+          <span class="nav-ico">🎞️</span><span>Reels</span>
+        </button>
+        <button class="nav-item" data-tab="messages" type="button">
+          <span class="nav-ico">💬</span><span>Messages</span>
+        </button>
+        <button class="nav-item" data-tab="profile" type="button">
+          <span class="nav-ico">👤</span><span>Profile &amp; TV</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="sidebar-install-btn" class="btn btn-soft btn-block hidden" type="button">
+          Install App
+        </button>
+        <div class="user-pill">
+          <img id="sidebar-avatar" class="avatar-sm" src="/assets/circle-logo.png" alt="" />
+          <div class="user-pill-text">
+            <div id="sidebar-name" class="truncate strong">Member</div>
+            <div id="sidebar-email" class="truncate tiny muted"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Viewport -->
+    <div class="content-wrap">
+      <!-- Mobile / iPhone Top Header -->
+      <header class="mobile-header">
+        <div class="mobile-header-left">
+          <img src="/assets/circle-logo.png" alt="CIRCLE" class="brand-thumb-sm" />
+          <span class="mobile-header-title" id="mobile-page-title">CIRCLE Play</span>
+        </div>
+        <div class="mobile-header-right">
+          <button id="mobile-install-btn" class="btn btn-soft btn-xs hidden" type="button">Install</button>
+          <button id="mobile-tv-btn" class="btn btn-ghost btn-xs" type="button">📺 Link TV</button>
+        </div>
+      </header>
+
+      <!-- TAB 1: CIRCLE PLAY -->
+      <section id="tab-play" class="tab-panel active">
+        <div class="section-header">
+          <div>
+            <h2>CIRCLE Play</h2>
+            <p class="muted">Movies &amp; Series (KSh 5 or Play Premium) • Casual Videos, Music &amp; Podcasts are FREE</p>
+          </div>
+          <div class="header-tools">
+            <input id="play-search-input" class="input search-input" type="search" placeholder="Search movies, series, music, podcasts…" />
+            <button id="btn-open-premium-modal" class="btn btn-gold" type="button">★ Play Premium</button>
+          </div>
+        </div>
+
+        <div class="filter-pills" id="play-filter-pills">
+          <button class="pill active" data-cat="ALL" type="button">All</button>
+          <button class="pill" data-cat="MOVIES" type="button">Movies</button>
+          <button class="pill" data-cat="SERIES" type="button">Series</button>
+          <button class="pill" data-cat="CASUAL_VIDEOS" type="button">Casual Videos (Free)</button>
+          <button class="pill" data-cat="SONGS" type="button">Music (Free)</button>
+          <button class="pill" data-cat="PODCASTS" type="button">Podcasts (Free)</button>
+        </div>
+
+        <div id="play-hero-slot"></div>
+        <div id="play-grid" class="media-grid"></div>
+        <div id="play-empty" class="empty-state hidden">No titles match your filter yet.</div>
+      </section>
+
+      <!-- TAB 2: POSTS FEED -->
+      <section id="tab-posts" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>Posts</h2>
+            <p class="muted">Share updates and connect with the CIRCLE community</p>
+          </div>
+        </div>
+
+        <form id="post-composer-form" class="card composer-card">
+          <textarea id="post-composer-text" class="textarea" rows="3" maxlength="1000" placeholder="Share something with CIRCLE…"></textarea>
+          <div class="composer-bar">
+            <select id="post-composer-audience" class="select">
+              <option value="PUBLIC">Public</option>
+              <option value="FOLLOWERS">Followers only</option>
+            </select>
+            <button id="post-composer-submit" class="btn btn-primary" type="submit">Post</button>
+          </div>
+          <div id="post-composer-status" class="tiny muted"></div>
+        </form>
+
+        <div id="posts-list" class="posts-stack"></div>
+        <div id="posts-empty" class="empty-state hidden">No posts to show yet.</div>
+      </section>
+
+      <!-- TAB 3: REELS -->
+      <section id="tab-reels" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>Reels</h2>
+            <p class="muted">Short videos &amp; creator moments from CIRCLE</p>
+          </div>
+        </div>
+        <div id="reels-grid" class="reels-grid"></div>
+        <div id="reels-empty" class="empty-state hidden">No reels published yet.</div>
+      </section>
+
+      <!-- TAB 4: MESSAGES -->
+      <section id="tab-messages" class="tab-panel">
+        <div class="messages-layout">
+          <div class="conversations-pane" id="conversations-pane">
+            <div class="pane-head">
+              <h3>Chats</h3>
+            </div>
+            <div id="conversations-list" class="conv-list"></div>
+            <div id="conversations-empty" class="empty-state hidden">No conversations yet. Start a chat from Android or reply here once a chat opens.</div>
+          </div>
+
+          <div class="chat-pane" id="chat-pane">
+            <div id="chat-placeholder" class="empty-state">Select a conversation to read and reply in real time.</div>
+            <div id="chat-active" class="chat-active hidden">
+              <div class="chat-header">
+                <button id="chat-back-mobile" class="btn btn-ghost btn-xs" type="button">← Back</button>
+                <strong id="chat-title">Chat</strong>
+              </div>
+              <div id="chat-messages" class="chat-messages"></div>
+              <form id="chat-send-form" class="chat-composer">
+                <input id="chat-message-input" class="input" type="text" maxlength="2000" placeholder="Type a message…" autocomplete="off" />
+                <button id="chat-send-btn" class="btn btn-primary" type="submit">Send</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PROFILE, LINK TV & DEVICES -->
+      <section id="tab-profile" class="tab-panel">
+        <div class="profile-grid">
+          <div class="card profile-hero-card">
+            <div class="profile-hero-row">
+              <img id="profile-avatar" class="avatar-lg" src="/assets/circle-logo.png" alt="Profile avatar" />
+              <div>
+                <h2 id="profile-display-name">CIRCLE Member</h2>
+                <div id="profile-username" class="muted">@member</div>
+                <div id="profile-bio" class="profile-bio"></div>
+              </div>
+            </div>
+            <div class="stats-row">
+              <div class="stat-box"><strong id="stat-posts">0</strong><span>Posts</span></div>
+              <div class="stat-box"><strong id="stat-followers">0</strong><span>Followers</span></div>
+              <div class="stat-box"><strong id="stat-following">0</strong><span>Following</span></div>
+              <div class="stat-box"><strong id="stat-unlocks">0</strong><span>Unlocked</span></div>
+            </div>
+            <div id="profile-premium-banner" class="premium-banner">
+              <div>
+                <strong id="premium-status-title">CIRCLE Play Premium</strong>
+                <p id="premium-status-desc" class="tiny muted">Unlimited Movies &amp; Series for KSh 150 / 30 days across PC, iPhone, Android &amp; TV.</p>
+              </div>
+              <button id="profile-premium-btn" class="btn btn-gold btn-sm" type="button">Unlock KSh 150</button>
+            </div>
+          </div>
+
+          <!-- Link Android TV right from PC or iPhone -->
+          <div class="card">
+            <h3>📺 Connect Your Android TV</h3>
+            <p class="muted small">Enter the 6-digit code shown on your Android TV screen to link your account to CIRCLE Play TV.</p>
+            <form id="tv-pair-form" class="tv-pair-form">
+              <input id="tv-pair-code-input" class="input code-input" type="text" inputmode="numeric" maxlength="7" placeholder="482 915" />
+              <button id="tv-pair-submit-btn" class="btn btn-primary" type="submit">Connect TV</button>
+            </form>
+            <div id="tv-pair-feedback" class="alert hidden"></div>
+          </div>
+
+          <!-- Install on PC, iPhone & Android TV -->
+          <div class="card">
+            <h3>📱 Install CIRCLE Everywhere</h3>
+            <div class="device-install-list">
+              <div class="device-row">
+                <div>
+                  <strong>PC &amp; Mac Desktop App</strong>
+                  <p class="tiny muted">Install directly from Chrome, Edge, or Safari for a standalone window.</p>
+                </div>
+                <button id="profile-install-pc-btn" class="btn btn-soft btn-sm" type="button">Install</button>
+              </div>
+              <div class="device-row">
+                <div>
+                  <strong>iPhone &amp; iPad (iOS)</strong>
+                  <p class="tiny muted">In Safari, tap <strong>Share ⎋</strong> → <strong>Add to Home Screen</strong>.</p>
+                </div>
+                <button id="profile-ios-guide-btn" class="btn btn-ghost btn-sm" type="button">How to Add</button>
+              </div>
+              <div class="device-row">
+                <div>
+                  <strong>Android Phone &amp; Android TV</strong>
+                  <p class="tiny muted">Universal Circle.apk works on phones and launches CIRCLE Play TV automatically on TVs.</p>
+                </div>
+                <a class="btn btn-ghost btn-sm" href="https://github.com/eddyisrael998/circle-downloads-o1/releases/latest/download/Circle.apk" target="_blank" rel="noopener">Download APK</a>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <button id="btn-sign-out" class="btn btn-danger btn-block" type="button">Sign Out</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- iPhone / Mobile Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button class="bottom-nav-item active" data-tab="play" type="button">
+        <span>🎬</span><small>Play</small>
+      </button>
+      <button class="bottom-nav-item" data-tab="posts" type="button">
+        <span>✨</span><small>Posts</small>
+      </button>
+      <button class="bottom-nav-item" data-tab="reels" type="button">
+        <span>🎞️</span><small>Reels</small>
+      </button>
+      <button class="bottom-nav-item" data-tab="messages" type="button">
+        <span>💬</span><small>Chats</small>
+      </button>
+      <button class="bottom-nav-item" data-tab="profile" type="button">
+        <span>👤</span><small>Profile</small>
+      </button>
+    </nav>
+  </div>
+
+  <!-- CINEMA MEDIA PLAYER & SERIES EPISODES MODAL -->
+  <div id="player-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="player-title">
+    <div class="modal-card modal-player">
+      <div class="modal-header">
+        <div>
+          <h3 id="player-title">Now Playing</h3>
+          <div id="player-meta" class="tiny muted"></div>
+        </div>
+        <div class="modal-header-actions">
+          <span id="player-preview-pill" class="chip chip-gold hidden">Free Preview • 3:00 left</span>
+          <button id="player-trailer-btn" class="btn btn-red btn-xs hidden" type="button">▶ Official Trailer</button>
+          <a id="player-download-btn" class="btn btn-soft btn-xs hidden" download target="_blank" rel="noopener">⬇ Download</a>
+          <button id="player-unlock-btn" class="btn btn-primary btn-xs hidden" type="button">Unlock via M-PESA</button>
+          <button id="player-close-btn" class="btn btn-ghost btn-xs" type="button" aria-label="Close player">✕</button>
+        </div>
+      </div>
+
+      <div id="player-stage" class="player-stage">
+        <video id="player-video" class="player-video hidden" controls playsinline webkit-playsinline preload="metadata"></video>
+        <div id="player-audio-wrap" class="player-audio-wrap hidden">
+          <img id="player-audio-cover" class="audio-cover" src="/assets/circle-logo.png" alt="Cover art" />
+          <div id="player-audio-title" class="strong"></div>
+          <audio id="player-audio" class="player-audio" controls preload="metadata"></audio>
+        </div>
+        <div id="player-lock-overlay" class="player-lock-overlay hidden">
+          <h4>3-Minute Free Preview Ended</h4>
+          <p class="muted">Unlock this title with M-PESA (KSh 5) or get 30 days unlimited Play Premium (KSh 150).</p>
+          <button id="player-lock-unlock-cta" class="btn btn-primary" type="button">Unlock with M-PESA Now</button>
+        </div>
+      </div>
+
+      <div id="player-description" class="player-desc muted small"></div>
+      <div id="series-episodes-section" class="episodes-section hidden">
+        <h4>Episodes</h4>
+        <div id="series-episodes-list" class="episodes-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- M-PESA UNLOCK MODAL (PC & iPhone live Daraja STK Push) -->
+  <div id="mpesa-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mpesa-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="mpesa-modal-title">Unlock with M-PESA</h3>
+        <button id="mpesa-close-btn" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
+      </div>
+      <p id="mpesa-modal-sub" class="small muted">Pay via Safaricom M-PESA STK Push. Unlocks immediately on your PC, iPhone, Android Phone &amp; Android TV.</p>
+
+      <div id="mpesa-plan-toggle" class="plan-toggle">
+        <button id="plan-single-btn" class="plan-btn active" type="button">
+          <strong>This Title</strong>
+          <span id="plan-single-price">KSh 5 • 10 hrs</span>
+        </button>
+        <button id="plan-premium-btn" class="plan-btn" type="button">
+          <strong>Play Premium</strong>
+          <span>KSh 150 • 30 days</span>
+        </button>
+      </div>
+
+      <form id="mpesa-form" class="mpesa-form">
+        <label class="label" for="mpesa-phone-input">Kenyan M-PESA Phone Number</label>
+        <input id="mpesa-phone-input" class="input" type="tel" inputmode="tel" placeholder="07XX XXX XXX or 01XX XXX XXX" required />
+        <div id="mpesa-status" class="alert hidden"></div>
+        <button id="mpesa-submit-btn" class="btn btn-green btn-block btn-lg" type="submit">Send M-PESA Prompt</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- POST COMMENTS MODAL -->
+  <div id="comments-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="comments-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="comments-modal-title">Comments</h3>
+        <button id="comments-close-btn" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="comments-list" class="comments-list"></div>
+      <form id="comments-form" class="chat-composer">
+        <input id="comments-input" class="input" type="text" maxlength="600" placeholder="Write a comment…" autocomplete="off" />
+        <button class="btn btn-primary" type="submit">Post</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- OFFICIAL TRAILER MODAL (Zero R2 Bandwidth — Embedded YouTube Player) -->
+  <div id="trailer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="trailer-modal-title">
+    <div class="modal-card modal-player">
+      <div class="modal-header">
+        <div>
+          <h3 id="trailer-modal-title">Official Trailer</h3>
+          <div id="trailer-modal-sub" class="tiny muted">Free Official Trailer • Watch before unlocking</div>
+        </div>
+        <button id="trailer-close-btn" class="btn btn-ghost btn-xs" type="button" aria-label="Close trailer">✕</button>
+      </div>
+      <div class="trailer-frame-wrap">
+        <iframe
+          id="trailer-iframe"
+          class="trailer-iframe"
+          title="Official Trailer"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin"
+        ></iframe>
+      </div>
+      <div id="trailer-synopsis" class="player-desc muted small"></div>
+    </div>
+  </div>
+
+  <!-- iPHONE SAFARI ADD-TO-HOME-SCREEN GUIDE MODAL -->
+  <div id="ios-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ios-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="ios-modal-title">Install CIRCLE as an iPhone App</h3>
+        <button id="ios-close-btn" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="ios-chrome-notice" class="alert alert-info hidden">
+        You are viewing this in Chrome/another browser on iPhone. Copy this link and open it in <strong>Safari</strong> so iPhone lets you add CIRCLE to your Home Screen.
+      </div>
+      <p class="small muted">Add CIRCLE to your iPhone Home Screen in 10 seconds — it will open full-screen with its own icon just like an App Store app!</p>
+      <ol class="ios-steps">
+        <li>Make sure you are in <strong>Safari</strong> on your iPhone or iPad.</li>
+        <li>Tap the <strong>Share</strong> icon (<strong>⬆️</strong> box with arrow) at the bottom of Safari.</li>
+        <li>Scroll down the menu and tap <strong>Add to Home Screen</strong> (<strong>➕</strong>).</li>
+        <li>Tap <strong>Add</strong> in the top-right corner — CIRCLE is now on your Home Screen!</li>
+      </ol>
+      <button id="ios-done-btn" class="btn btn-primary btn-block" type="button">Got It</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/app/app.js"></script>
+</body>
+</html>

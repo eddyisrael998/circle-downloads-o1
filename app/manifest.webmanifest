@@ -1,0 +1,28 @@
+{
+  "id": "/app/",
+  "name": "CIRCLE — Play, Posts & Messages",
+  "short_name": "CIRCLE",
+  "description": "CIRCLE for PC, Mac, iPhone, and iPad — Watch Movies, Series, Free Videos, Music & Podcasts, browse Posts & Reels, chat in real time, and link your Android TV.",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070912",
+  "theme_color": "#070912",
+  "lang": "en-KE",
+  "categories": ["entertainment", "social", "video"],
+  "icons": [
+    {
+      "src": "/assets/circle-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/circle-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

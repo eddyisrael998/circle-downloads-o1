@@ -370,6 +370,36 @@
       pointer-events: none;
     }
 
+    .webapp-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 390px;
+      padding: 15px 24px;
+      border-radius: 16px;
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      background: linear-gradient(135deg, #1d4ed8, #4f46e5);
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      box-shadow: 0 10px 28px rgba(37, 99, 235, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .webapp-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(79, 70, 229, 0.5);
+    }
+
+    .platform-note {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
     .invite-banner {
       display: none;
       margin: 0 auto 20px;
@@ -685,11 +715,12 @@
       <div class="pill-row">
         <span class="pill live"><span class="dot"></span><span id="statusText">Checking live release...</span></span>
         <span class="pill version" id="versionPill">Version 1.0</span>
-        <span class="pill">Android 9.0+</span>
+        <span class="pill">Android Phone &amp; TV</span>
+        <span class="pill">PC &amp; iPhone App</span>
         <span class="pill">By Circlora Technologies</span>
       </div>
 
-      <h1>CIRCLE for Android</h1>
+      <h1>CIRCLE for Android, TV, PC &amp; iPhone</h1>
       <p class="subtitle">
         Kenya's all-in-one super app for Posts, Short Reels, CIRCLE Play Movies &amp; Series, Gaming Hub Esports &amp; Football Clubs, Messages with Voice Notes &amp; CIRCLE Emojis, CIRCLE Hearts 18+ Dating, and Local Business &amp; Services.
       </p>
@@ -710,7 +741,15 @@
           <span>&#8681;</span>
           <span id="downloadBtnLabel">Download CIRCLE APK</span>
         </a>
+        <a id="webAppBtn" class="webapp-btn" href="https://circle-kenya-money-2026.web.app/app/" rel="noopener noreferrer">
+          <span>&#9654;</span>
+          <span>Open CIRCLE for PC &amp; iPhone</span>
+        </a>
       </div>
+      <p class="platform-note">
+        Universal <strong>Circle.apk</strong> works on both <strong>Android Phones</strong> and <strong>Android TV</strong> (CIRCLE Play TV mode).
+        On <strong>Windows, Mac, Linux, or iPhone/iPad</strong>, tap <strong>Open CIRCLE for PC &amp; iPhone</strong> and install to your home screen.
+      </p>
 
       <div class="meta-grid">
         <div class="meta-box">
