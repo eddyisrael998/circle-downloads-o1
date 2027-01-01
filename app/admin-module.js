@@ -367,11 +367,16 @@ export function createAdminDashboardController(ctx) {
   }
 
   function prefillReleaseForm() {
-    const rel = state.publicRelease;
-    if (!rel) return;
+    const rel = state.publicRelease || {};
+    const resolvedSite = (rel.websiteUrl && rel.websiteUrl.startsWith("https://") && !rel.websiteUrl.includes("github.io") && !rel.websiteUrl.includes("netlify.app"))
+      ? rel.websiteUrl
+      : DEFAULT_PORTAL_URL;
+    const resolvedApk = (rel.downloadUrl && rel.downloadUrl.startsWith("https://"))
+      ? rel.downloadUrl
+      : DEFAULT_APK_URL;
     if ($("admin-rel-version") && !$("admin-rel-version").value) $("admin-rel-version").value = rel.versionName || "1.0";
-    if ($("admin-rel-website") && !$("admin-rel-website").value) $("admin-rel-website").value = rel.websiteUrl || DEFAULT_PORTAL_URL;
-    if ($("admin-rel-apk") && !$("admin-rel-apk").value) $("admin-rel-apk").value = rel.downloadUrl || DEFAULT_APK_URL;
+    if ($("admin-rel-website") && !$("admin-rel-website").value) $("admin-rel-website").value = resolvedSite;
+    if ($("admin-rel-apk") && !$("admin-rel-apk").value) $("admin-rel-apk").value = resolvedApk;
     if ($("admin-rel-worker") && !$("admin-rel-worker").value) $("admin-rel-worker").value = rel.mediaWorkerUrl || "";
   }
 
@@ -557,11 +562,16 @@ export function createAdminDashboardController(ctx) {
 
       await addDoc(collection(db, "app_announcements"), {
         type: "APP_UPDATE",
+        announcementType: "APP_UPDATE",
+        senderName: "CIRCLE",
         title: `CIRCLE v${versionName} Available`.slice(0, 140),
         message: notes.slice(0, 1900),
         versionName,
         websiteUrl,
+        updateUrl: downloadUrl,
         downloadUrl,
+        authorEmail: state.user.email || "",
+        readOnlyBroadcast: true,
         active: true,
         createdByUid: state.user.uid,
         createdAt: serverTimestamp(),

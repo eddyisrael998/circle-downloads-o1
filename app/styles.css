@@ -914,3 +914,35 @@ html, body {
   .reels-vertical-stage { height: calc(100vh - 185px); min-height: 440px; }
   .toast { bottom: calc(78px + var(--safe-bottom)); }
 }
+
+/* PC / Desktop Mode: CIRCLE Play + Profile & TV (+ Owner Admin Dashboard) ONLY */
+body.pc-mode .phone-only-nav,
+body.pc-mode .phone-only-section {
+  display: none !important;
+}
+body.pc-mode .bottom-nav {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+
+.cover-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+}
+.cover-preview-img {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #0c1120;
+  border: 1px solid rgba(255, 200, 87, 0.45);
+}
+.upload-submit-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

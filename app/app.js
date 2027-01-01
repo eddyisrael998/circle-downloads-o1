@@ -67,6 +67,7 @@ const state = {
   user: null,
   profile: null,
   isAdmin: false,
+  pcMode: false,
   activeTab: "play",
   playCategory: "ALL",
   playSearch: "",
@@ -77,6 +78,8 @@ const state = {
   myReferralCode: "",
   incomingRefCode: "",
   incomingRefBy: "",
+  pendingTvPairCode: "",
+  pendingPlayMediaId: "",
   swRegistration: null,
   swUpdateReady: false,
   postsPublic: [],
@@ -89,6 +92,7 @@ const state = {
   activeConvId: null,
   activeMessages: [],
   activePlayerMedia: null,
+  editingPlayMedia: null,
   previewWatchedSec: 0,
   previewLastTickMs: 0,
   activeSeriesEpisodes: [],
@@ -158,6 +162,34 @@ function normalizeKenyaPhone(raw) {
 function isIosDevice() {
   const ua = navigator.userAgent || "";
   return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function isPhoneDevice() {
+  const ua = navigator.userAgent || "";
+  return isIosDevice() || /Android|Mobile|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+}
+
+function applyDeviceModeUi() {
+  const params = new URLSearchParams(window.location.search || "");
+  const deviceParam = (params.get("device") || "").trim().toLowerCase();
+  if (deviceParam === "iphone" || deviceParam === "ios" || deviceParam === "phone" || deviceParam === "mobile") {
+    state.pcMode = false;
+  } else if (deviceParam === "pc" || deviceParam === "desktop" || deviceParam === "mac") {
+    state.pcMode = true;
+  } else {
+    state.pcMode = !isPhoneDevice();
+  }
+  document.body.classList.toggle("pc-mode", state.pcMode);
+  const badge = $("sidebar-plan-badge");
+  if (badge) {
+    badge.textContent = state.pcMode ? "CIRCLE Play • PC" : "Full iPhone App";
+  }
+  const authLead = $("auth-lead-copy");
+  if (authLead) {
+    authLead.textContent = state.pcMode
+      ? "CIRCLE Play & Profile on PC — Stream & Upload Movies, Series, Videos, Music & Podcasts, manage your Profile & Wallet, and connect Android TV."
+      : "Full CIRCLE Phone experience on iPhone — CIRCLE Play, Posts, Vertical Reels, Gaming Hub, Business, Hearts 18+, Messages, Wallet & Android TV Link.";
+  }
 }
 
 function isStandaloneMode() {
@@ -307,6 +339,15 @@ function captureIncomingReferralFromUrl() {
     }
     state.incomingRefCode = localStorage.getItem("circle_pending_ref_code") || "";
     state.incomingRefBy = localStorage.getItem("circle_pending_ref_by") || "";
+
+    const rawTvPair = (params.get("tvpair") || "").replace(/\D/g, "").slice(0, 6);
+    if (rawTvPair.length === 6) {
+      state.pendingTvPairCode = rawTvPair;
+    }
+    const rawPlayId = (params.get("play") || "").trim().slice(0, 120);
+    if (rawPlayId) {
+      state.pendingPlayMediaId = rawPlayId;
+    }
   } catch (_) {}
 }
 
@@ -420,57 +461,109 @@ function setupPwaInstall() {
     }
   });
 
+  const hideAllInstallPrompts = () => {
+    $("install-banner")?.classList.add("hidden");
+    $("sidebar-install-btn")?.classList.add("hidden");
+    $("mobile-install-btn")?.classList.add("hidden");
+    $("auth-install-btn")?.classList.add("hidden");
+  };
+
+  const showInstallAffordances = (hasNativePrompt) => {
+    if (isStandaloneMode()) {
+      hideAllInstallPrompts();
+      return;
+    }
+    const ios = isIosDevice();
+    $("sidebar-install-btn")?.classList.remove("hidden");
+    $("mobile-install-btn")?.classList.remove("hidden");
+    $("auth-install-btn")?.classList.remove("hidden");
+
+    if (ios) {
+      $("sidebar-install-btn").textContent = "➕ Add to Home Screen";
+      $("mobile-install-btn").textContent = "➕ Add App";
+      $("auth-install-btn").textContent = "📲 Add CIRCLE to iPhone Home Screen";
+      if (isIosNonSafari()) $("ios-chrome-notice")?.classList.remove("hidden");
+      if (!sessionStorage.getItem("circle_install_dismissed")) {
+        $("install-banner-title").textContent = "Add CIRCLE to iPhone Home Screen";
+        $("install-banner-desc").textContent = "Tap Share ⬆️ in Safari → Add to Home Screen for full-screen app mode.";
+        $("install-banner-cta").textContent = "Add to Home Screen";
+        $("install-banner").classList.remove("hidden");
+      }
+    } else {
+      $("sidebar-install-btn").textContent = hasNativePrompt ? "📲 Install CIRCLE App" : "📲 Add to Home Screen";
+      $("mobile-install-btn").textContent = hasNativePrompt ? "📲 Install" : "➕ Add App";
+      $("auth-install-btn").textContent = hasNativePrompt ? "📲 Install CIRCLE Desktop App" : "📲 Add CIRCLE to Home Screen";
+      if (!sessionStorage.getItem("circle_install_dismissed")) {
+        $("install-banner-title").textContent = "Add CIRCLE to Your Home Screen / Desktop";
+        $("install-banner-desc").textContent = hasNativePrompt
+          ? "Click Install to add CIRCLE directly to your PC desktop & taskbar."
+          : "Install CIRCLE as a standalone desktop app on Chrome, Edge, or Mac Safari.";
+        $("install-banner-cta").textContent = hasNativePrompt ? "Install App" : "Add to Home Screen";
+        $("install-banner").classList.remove("hidden");
+      }
+    }
+  };
+
+  // Show Add-to-Home-Screen / Install immediately on BOTH PC and iPhone (unless already running as installed app)
+  showInstallAffordances(false);
+
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     state.deferredInstallPrompt = e;
-    $("sidebar-install-btn").classList.remove("hidden");
-    $("mobile-install-btn").classList.remove("hidden");
-    if (!isStandaloneMode() && !sessionStorage.getItem("circle_install_dismissed")) {
-      $("install-banner-title").textContent = "Install CIRCLE Desktop App";
-      $("install-banner-desc").textContent = "Launch CIRCLE straight from your PC taskbar or Mac Dock.";
-      $("install-banner-cta").textContent = "Install App";
-      $("install-banner").classList.remove("hidden");
-    }
+    showInstallAffordances(true);
   });
 
-  if (isIosDevice() && !isStandaloneMode()) {
-    $("mobile-install-btn").classList.remove("hidden");
-    $("mobile-install-btn").textContent = "Add App";
-    if (isIosNonSafari()) {
-      $("ios-chrome-notice").classList.remove("hidden");
-    }
-    if (!sessionStorage.getItem("circle_install_dismissed")) {
-      $("install-banner-title").textContent = "Use CIRCLE as an iPhone App";
-      $("install-banner-desc").textContent = "Tap Share ⬆️ in Safari → Add to Home Screen for full-screen app mode.";
-      $("install-banner-cta").textContent = "Add to Home Screen";
-      $("install-banner").classList.remove("hidden");
-    }
-  }
+  window.addEventListener("appinstalled", () => {
+    state.deferredInstallPrompt = null;
+    hideAllInstallPrompts();
+    $("pc-install-modal")?.classList.add("hidden");
+    showToast("CIRCLE added to your Home Screen!");
+  });
 
   const triggerInstall = async () => {
     if (state.deferredInstallPrompt) {
       state.deferredInstallPrompt.prompt();
       const choice = await state.deferredInstallPrompt.userChoice.catch(() => null);
       if (choice && choice.outcome === "accepted") {
-        $("install-banner").classList.add("hidden");
+        hideAllInstallPrompts();
         showToast("CIRCLE installed!");
       }
       state.deferredInstallPrompt = null;
-    } else if (isIosDevice()) {
-      $("ios-modal").classList.remove("hidden");
+      return;
+    }
+    if (isIosDevice()) {
+      $("ios-modal")?.classList.remove("hidden");
     } else {
-      showToast("In Chrome or Edge, click the Install icon in the address bar to install CIRCLE.");
+      $("pc-install-modal")?.classList.remove("hidden");
     }
   };
 
-  $("install-banner-cta").addEventListener("click", triggerInstall);
-  $("sidebar-install-btn").addEventListener("click", triggerInstall);
-  $("mobile-install-btn").addEventListener("click", triggerInstall);
-  $("profile-install-pc-btn").addEventListener("click", triggerInstall);
-  $("profile-ios-guide-btn").addEventListener("click", () => $("ios-modal").classList.remove("hidden"));
-  $("ios-close-btn").addEventListener("click", () => $("ios-modal").classList.add("hidden"));
-  $("ios-done-btn").addEventListener("click", () => $("ios-modal").classList.add("hidden"));
-  $("install-banner-close").addEventListener("click", () => {
+  const copyAppUrl = async () => {
+    const url = `${window.location.origin}/app/`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("CIRCLE App link copied!");
+    } catch (_) {
+      showToast(url);
+    }
+  };
+
+  $("install-banner-cta")?.addEventListener("click", triggerInstall);
+  $("sidebar-install-btn")?.addEventListener("click", triggerInstall);
+  $("mobile-install-btn")?.addEventListener("click", triggerInstall);
+  $("auth-install-btn")?.addEventListener("click", triggerInstall);
+  $("profile-install-pc-btn")?.addEventListener("click", triggerInstall);
+  $("profile-ios-guide-btn")?.addEventListener("click", () => $("ios-modal")?.classList.remove("hidden"));
+  $("ios-close-btn")?.addEventListener("click", () => $("ios-modal")?.classList.add("hidden"));
+  $("ios-done-btn")?.addEventListener("click", () => $("ios-modal")?.classList.add("hidden"));
+  $("ios-copy-link-btn")?.addEventListener("click", copyAppUrl);
+  $("pc-install-close")?.addEventListener("click", () => $("pc-install-modal")?.classList.add("hidden"));
+  $("pc-install-done")?.addEventListener("click", () => $("pc-install-modal")?.classList.add("hidden"));
+  $("pc-copy-link-btn")?.addEventListener("click", copyAppUrl);
+  $("pc-install-modal")?.addEventListener("click", (e) => {
+    if (e.target === $("pc-install-modal")) $("pc-install-modal").classList.add("hidden");
+  });
+  $("install-banner-close")?.addEventListener("click", () => {
     sessionStorage.setItem("circle_install_dismissed", "1");
     $("install-banner").classList.add("hidden");
   });
@@ -547,6 +640,14 @@ function subscribeUserData(user) {
       state.mediaItems = list;
       renderPlayCatalog();
       refreshActivePlayerUnlockState();
+      if (state.pendingPlayMediaId) {
+        const target = list.find((m) => m.id === state.pendingPlayMediaId);
+        if (target) {
+          state.pendingPlayMediaId = "";
+          switchTab("play");
+          openMediaPlayer(target);
+        }
+      }
     }, () => {})
   );
 
@@ -572,65 +673,68 @@ function subscribeUserData(user) {
     }, () => {})
   );
 
-  // 5. Posts Feed (PUBLIC + signed-in user's own posts — matches firestore.rules)
-  const mergePosts = () => {
-    const byId = new Map();
-    state.postsPublic.forEach((p) => byId.set(p.id, p));
-    state.postsMine.forEach((p) => byId.set(p.id, p));
-    const merged = Array.from(byId.values());
-    merged.sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
-    state.posts = merged;
-    renderPosts();
-  };
-  state.unsubs.push(
-    onSnapshot(query(collection(db, "posts"), where("audience", "==", "PUBLIC"), limit(60)), (snap) => {
-      state.postsPublic = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      mergePosts();
-    }, () => {})
-  );
-  state.unsubs.push(
-    onSnapshot(query(collection(db, "posts"), where("authorId", "==", uid), limit(30)), (snap) => {
-      state.postsMine = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      mergePosts();
-    }, () => {})
-  );
+  // Phone-only feeds (Posts, Vertical Reels, Messages) — loaded on iPhone/Mobile, omitted on PC Play-only mode
+  if (!state.pcMode) {
+    // 5. Posts Feed (PUBLIC + signed-in user's own posts — matches firestore.rules)
+    const mergePosts = () => {
+      const byId = new Map();
+      state.postsPublic.forEach((p) => byId.set(p.id, p));
+      state.postsMine.forEach((p) => byId.set(p.id, p));
+      const merged = Array.from(byId.values());
+      merged.sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
+      state.posts = merged;
+      renderPosts();
+    };
+    state.unsubs.push(
+      onSnapshot(query(collection(db, "posts"), where("audience", "==", "PUBLIC"), limit(60)), (snap) => {
+        state.postsPublic = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        mergePosts();
+      }, () => {})
+    );
+    state.unsubs.push(
+      onSnapshot(query(collection(db, "posts"), where("authorId", "==", uid), limit(30)), (snap) => {
+        state.postsMine = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        mergePosts();
+      }, () => {})
+    );
 
-  // 6. Reels Feed (privacy == PUBLIC + own reels — matches firestore.rules)
-  const mergeReels = () => {
-    const byId = new Map();
-    state.reelsPublic.forEach((r) => byId.set(r.id, r));
-    state.reelsMine.forEach((r) => byId.set(r.id, r));
-    const merged = Array.from(byId.values());
-    merged.sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
-    state.reels = merged;
-    renderReels();
-  };
-  state.unsubs.push(
-    onSnapshot(query(collection(db, "playReels"), where("privacy", "==", "PUBLIC"), limit(40)), (snap) => {
-      state.reelsPublic = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      mergeReels();
-    }, () => {})
-  );
-  state.unsubs.push(
-    onSnapshot(query(collection(db, "playReels"), where("authorId", "==", uid), limit(20)), (snap) => {
-      state.reelsMine = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      mergeReels();
-    }, () => {})
-  );
+    // 6. Reels Feed (privacy == PUBLIC + own reels — matches firestore.rules)
+    const mergeReels = () => {
+      const byId = new Map();
+      state.reelsPublic.forEach((r) => byId.set(r.id, r));
+      state.reelsMine.forEach((r) => byId.set(r.id, r));
+      const merged = Array.from(byId.values());
+      merged.sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
+      state.reels = merged;
+      renderReels();
+    };
+    state.unsubs.push(
+      onSnapshot(query(collection(db, "playReels"), where("privacy", "==", "PUBLIC"), limit(40)), (snap) => {
+        state.reelsPublic = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        mergeReels();
+      }, () => {})
+    );
+    state.unsubs.push(
+      onSnapshot(query(collection(db, "playReels"), where("authorId", "==", uid), limit(20)), (snap) => {
+        state.reelsMine = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        mergeReels();
+      }, () => {})
+    );
 
-  // 7. Real-Time Conversations
-  state.unsubs.push(
-    onSnapshot(query(collection(db, "conversations"), where("memberUids", "array-contains", uid)), (snap) => {
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      list.sort((a, b) => tsToMs(b.lastMessageAt || b.updatedAt || b.createdAt) - tsToMs(a.lastMessageAt || a.updatedAt || a.createdAt));
-      state.conversations = list;
-      renderConversations();
-      if (state.activeConvId) {
-        const active = list.find((c) => c.id === state.activeConvId);
-        if (active) renderActiveChatHeaderAndAccess(active);
-      }
-    }, () => {})
-  );
+    // 7. Real-Time Conversations
+    state.unsubs.push(
+      onSnapshot(query(collection(db, "conversations"), where("memberUids", "array-contains", uid)), (snap) => {
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) => tsToMs(b.lastMessageAt || b.updatedAt || b.createdAt) - tsToMs(a.lastMessageAt || a.updatedAt || a.createdAt));
+        state.conversations = list;
+        renderConversations();
+        if (state.activeConvId) {
+          const active = list.find((c) => c.id === state.activeConvId);
+          if (active) renderActiveChatHeaderAndAccess(active);
+        }
+      }, () => {})
+    );
+  }
 }
 
 // ============================================================
@@ -655,21 +759,25 @@ function pauseInlineFeedMedia() {
 }
 
 function switchTab(tabId) {
-  if (tabId === "admin" && !state.isAdmin) return;
+  let targetTab = tabId;
+  if (state.pcMode && !["play", "profile", "admin"].includes(targetTab)) {
+    targetTab = "play";
+  }
+  if (targetTab === "admin" && !state.isAdmin) return;
   pauseInlineFeedMedia();
-  state.activeTab = tabId;
-  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tabId}`));
+  state.activeTab = targetTab;
+  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${targetTab}`));
   document.querySelectorAll(".nav-item, .bottom-nav-item").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.tab === tabId);
+    btn.classList.toggle("active", btn.dataset.tab === targetTab);
   });
-  $("mobile-page-title").textContent = TAB_TITLES[tabId] || "CIRCLE";
-  if (tabId === "reels") {
+  $("mobile-page-title").textContent = TAB_TITLES[targetTab] || "CIRCLE";
+  if (targetTab === "reels" && !state.pcMode) {
     setTimeout(() => {
       const firstVid = document.querySelector("#reels-vertical-stage .reel-slide video");
       if (firstVid && state.activeTab === "reels") firstVid.play().catch(() => {});
     }, 120);
   }
-  if (tabId === "admin") {
+  if (targetTab === "admin") {
     adminDash.updateVaultGateVisibility();
   }
 }
@@ -858,6 +966,11 @@ function openMediaPlayer(media) {
   if (wpBtn) {
     const showWp = isMovieOrSeries(media) && !media.isSeriesContainer && isMediaUnlocked(media);
     wpBtn.classList.toggle("hidden", !showWp);
+  }
+  const editBtn = $("player-edit-btn");
+  if (editBtn) {
+    const canEdit = Boolean(state.user && (state.isAdmin || media.creatorId === state.user.uid));
+    editBtn.classList.toggle("hidden", !canEdit);
   }
 
   // Reset active media elements
@@ -1762,17 +1875,53 @@ function renderReels() {
 }
 
 // ============================================================
-// 7B. UPLOAD TO CIRCLE PLAY & UPLOAD REEL (PC & iPhone Full Parity)
+// 7B. UPLOAD & EDIT / UPDATE CIRCLE PLAY MEDIA (PC & iPhone Full Parity)
 // ============================================================
+function updatePlayCoverPreview(url, noteText = "Poster ready") {
+  const wrap = $("pu-cover-preview-wrap");
+  const img = $("pu-cover-preview");
+  const note = $("pu-cover-preview-note");
+  if (!wrap || !img) return;
+  if (url) {
+    img.src = url;
+    if (note) note.textContent = noteText;
+    wrap.classList.remove("hidden");
+  } else {
+    img.removeAttribute("src");
+    wrap.classList.add("hidden");
+  }
+}
+
+function suggestNextEpisodeNumber() {
+  if (state.editingPlayMedia) return;
+  const parentId = $("pu-series-parent")?.value || "";
+  const season = Math.max(1, parseInt($("pu-season")?.value, 10) || 1);
+  if (!parentId) return;
+  const maxEp = state.mediaItems
+    .filter((m) => !m.isSeriesContainer && m.seriesId === parentId && Number(m.seasonNumber || 1) === season)
+    .reduce((acc, m) => Math.max(acc, Number(m.episodeNumber || 0)), 0);
+  const epInput = $("pu-episode");
+  if (epInput) epInput.value = String(maxEp + 1);
+}
+
 function refreshPlayUploadFormVisibility() {
   const cat = $("pu-category")?.value || "MOVIES";
   const isEp = cat === "SERIES_EPISODE";
   const isContainer = cat === "SERIES_CONTAINER";
-  const isMovieOrSeriesCat = cat === "MOVIES" || isContainer || isEp;
+  const isMovie = cat === "MOVIES";
+  const isMovieOrSeriesCat = isMovie || isContainer || isEp;
+  const isEditing = Boolean(state.editingPlayMedia);
 
   $("pu-series-parent-wrap")?.classList.toggle("hidden", !isEp);
   $("pu-media-file-wrap")?.classList.toggle("hidden", isContainer);
   $("pu-trailer-wrap")?.classList.toggle("hidden", !isMovieOrSeriesCat);
+
+  const mediaLabel = $("pu-media-label");
+  if (mediaLabel) {
+    mediaLabel.textContent = isEditing
+      ? "Replace Media File (optional — leave blank to keep current video/audio)"
+      : ((cat === "SONGS" || cat === "PODCASTS") ? "Media File (Audio or Video)" : "Media File (Video)");
+  }
 
   const mediaInput = $("pu-media");
   if (mediaInput) {
@@ -1782,6 +1931,7 @@ function refreshPlayUploadFormVisibility() {
   if (isEp) {
     const sel = $("pu-series-parent");
     if (sel) {
+      const prevVal = sel.value || state.editingPlayMedia?.seriesId || "";
       clearNode(sel);
       const mySeries = state.mediaItems.filter((m) =>
         m.category === "SERIES" && m.isSeriesContainer && (state.isAdmin || m.creatorId === state.user?.uid)
@@ -1798,9 +1948,74 @@ function refreshPlayUploadFormVisibility() {
           opt.textContent = s.title || "Series";
           sel.appendChild(opt);
         });
+        if (prevVal && mySeries.some((s) => s.id === prevVal)) {
+          sel.value = prevVal;
+        }
       }
+      suggestNextEpisodeNumber();
     }
   }
+}
+
+function openPlayUploadModal(editMedia = null) {
+  state.editingPlayMedia = editMedia || null;
+  const form = $("play-upload-form");
+  form?.reset();
+  $("pu-lookup-results")?.classList.add("hidden");
+  $("pu-progress-wrap")?.classList.add("hidden");
+  $("pu-progress-bar").style.width = "0%";
+  $("pu-status").textContent = "";
+  $("pu-cover-url-hidden").value = "";
+
+  const catSel = $("pu-category");
+  if (editMedia) {
+    $("play-upload-title").textContent = `Edit / Update "${editMedia.title || "Title"}"`;
+    $("pu-submit").textContent = "Save Changes to CIRCLE Play";
+    $("pu-delete-btn")?.classList.remove("hidden");
+
+    const dbCat = String(editMedia.category || "MOVIES").toUpperCase();
+    if (dbCat === "SERIES") {
+      catSel.value = editMedia.isSeriesContainer ? "SERIES_CONTAINER" : "SERIES_EPISODE";
+    } else if (["MOVIES", "CASUAL_VIDEOS", "SONGS", "PODCASTS"].includes(dbCat)) {
+      catSel.value = dbCat;
+    } else {
+      catSel.value = "MOVIES";
+    }
+    catSel.disabled = true;
+
+    refreshPlayUploadFormVisibility();
+    $("pu-title").value = editMedia.title || "";
+    $("pu-genre").value = editMedia.genre || "";
+    $("pu-year").value = editMedia.releaseYear || "";
+    $("pu-desc").value = editMedia.description || "";
+    $("pu-trailer").value = editMedia.trailerYoutubeId || "";
+    if (editMedia.seriesId && $("pu-series-parent")) {
+      $("pu-series-parent").value = editMedia.seriesId;
+    }
+    if ($("pu-season")) $("pu-season").value = String(editMedia.seasonNumber || 1);
+    if ($("pu-episode")) $("pu-episode").value = String(editMedia.episodeNumber || 1);
+    if (editMedia.coverUrl) {
+      $("pu-cover-url-hidden").value = editMedia.coverUrl;
+      updatePlayCoverPreview(editMedia.coverUrl, "Current poster (or choose a new file to replace)");
+    } else {
+      updatePlayCoverPreview("");
+    }
+  } else {
+    $("play-upload-title").textContent = "Upload to CIRCLE Play";
+    $("pu-submit").textContent = "Publish to CIRCLE Play";
+    $("pu-delete-btn")?.classList.add("hidden");
+    catSel.disabled = false;
+    catSel.value = "MOVIES";
+    updatePlayCoverPreview("");
+    refreshPlayUploadFormVisibility();
+  }
+
+  const ytLink = $("pu-find-yt-trailer");
+  const curTitle = $("pu-title").value.trim();
+  if (ytLink) {
+    ytLink.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${curTitle || "movie"} official trailer`)}`;
+  }
+  $("play-upload-modal")?.classList.remove("hidden");
 }
 
 async function handleAutoSynopsisLookup() {
@@ -1817,7 +2032,7 @@ async function handleAutoSynopsisLookup() {
   }
   clearNode(resultsEl);
   resultsEl.classList.remove("hidden");
-  resultsEl.appendChild(el("div", "tiny muted", "Searching official synopsis & poster…"));
+  resultsEl.appendChild(el("div", "tiny muted", "Searching official synopsis, year, genre & poster…"));
   const hits = await lookupTitleMetadata(title, cat === "SERIES_CONTAINER" || cat === "SERIES_EPISODE");
   clearNode(resultsEl);
   if (hits.length === 0) {
@@ -1828,28 +2043,62 @@ async function handleAutoSynopsisLookup() {
     const btn = el("button", "lookup-item");
     btn.type = "button";
     btn.appendChild(el("div", "strong small", `${h.title}${h.year ? ` (${h.year})` : ""}`));
-    btn.appendChild(el("div", "tiny muted truncate", `${h.genre} • ${h.synopsis.slice(0, 90)}`));
+    btn.appendChild(el("div", "tiny muted truncate", `${h.genre} • ${h.synopsis.slice(0, 95)}`));
     btn.addEventListener("click", () => {
       $("pu-title").value = h.title;
       if (h.genre) $("pu-genre").value = h.genre;
       if (h.year) $("pu-year").value = h.year;
       if (h.synopsis) $("pu-desc").value = h.synopsis;
-      if (h.posterUrl) $("pu-cover-url-hidden").value = h.posterUrl;
+      if (h.posterUrl) {
+        $("pu-cover-url-hidden").value = h.posterUrl;
+        updatePlayCoverPreview(h.posterUrl, `Auto-filled poster for "${h.title}"`);
+      }
+      if (ytLink) {
+        ytLink.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${h.title} official trailer`)}`;
+      }
       resultsEl.classList.add("hidden");
-      showToast(`Filled details for "${h.title}"!`);
+      showToast(`Filled synopsis & poster for "${h.title}"!`);
     });
     resultsEl.appendChild(btn);
   });
+}
+
+async function handleDeletePlayMedia() {
+  const editing = state.editingPlayMedia;
+  if (!editing || !state.user) return;
+  if (!window.confirm(`Delete "${editing.title || "this title"}" from CIRCLE Play?`)) return;
+  const delBtn = $("pu-delete-btn");
+  const statusEl = $("pu-status");
+  delBtn.disabled = true;
+  statusEl.textContent = "Deleting…";
+  try {
+    await deleteDoc(doc(db, "playMedia", editing.id));
+    if (!editing.isSeriesContainer && editing.seriesId) {
+      await updateDoc(doc(db, "playMedia", editing.seriesId), {
+        episodeCount: increment(-1),
+        updatedAt: serverTimestamp()
+      }).catch(() => {});
+    }
+    state.editingPlayMedia = null;
+    $("play-upload-modal")?.classList.add("hidden");
+    closeMediaPlayer();
+    showToast(`Deleted "${editing.title || "title"}".`);
+  } catch (err) {
+    statusEl.textContent = err?.message || "Could not delete title.";
+  } finally {
+    delBtn.disabled = false;
+  }
 }
 
 async function handlePlayUpload(e) {
   e.preventDefault();
   if (!state.user) return;
   const uid = state.user.uid;
+  const editing = state.editingPlayMedia;
   const uiCat = $("pu-category").value;
   const title = $("pu-title").value.trim();
-  const genre = $("pu-genre").value.trim();
-  const releaseYear = $("pu-year").value.trim();
+  let genre = $("pu-genre").value.trim();
+  let releaseYear = $("pu-year").value.trim();
   const description = $("pu-desc").value.trim();
   const trailerYoutubeId = extractYouTubeVideoId($("pu-trailer").value.trim());
   const coverFile = $("pu-cover").files?.[0] || null;
@@ -1871,19 +2120,29 @@ async function handlePlayUpload(e) {
     statusEl.textContent = "Select a Series show first (or create a New Series Show).";
     return;
   }
-  if (!isContainer && !mediaFile) {
+  if (!editing && !isContainer && !mediaFile) {
     statusEl.textContent = "Please choose a video or audio file to upload.";
     return;
   }
 
+  // Inherit parent Series cover/genre/year for episodes if not explicitly entered
+  const parentSeries = isEp ? state.mediaItems.find((m) => m.id === parentSeriesId) : null;
+  if (parentSeries) {
+    if (!genre && parentSeries.genre) genre = parentSeries.genre;
+    if (!releaseYear && parentSeries.releaseYear) releaseYear = parentSeries.releaseYear;
+  }
+
   submitBtn.disabled = true;
   progWrap.classList.remove("hidden");
-  progBar.style.width = "3%";
-  statusEl.textContent = `Uploading ${title}… 1%`;
+  progBar.style.width = "4%";
+  statusEl.textContent = editing ? `Updating ${title}…` : `Uploading ${title}… 1%`;
 
   try {
-    const mediaRef = doc(collection(db, "playMedia"));
-    let coverUrl = autoCoverUrl.startsWith("https://") ? autoCoverUrl : "";
+    const mediaRef = editing ? doc(db, "playMedia", editing.id) : doc(collection(db, "playMedia"));
+    let coverUrl = autoCoverUrl.startsWith("https://")
+      ? autoCoverUrl
+      : (editing?.coverUrl || parentSeries?.coverUrl || "");
+
     if (coverFile) {
       coverUrl = await uploadCircleMedia({
         file: coverFile,
@@ -1892,24 +2151,29 @@ async function handlePlayUpload(e) {
         workerFolder: "movies",
         mediaWorkerUrl: state.publicRelease?.mediaWorkerUrl || "",
         label: `${title} poster`,
+        fallbackMime: "image/jpeg",
         onStatus: (msg, pct) => {
           statusEl.textContent = msg;
-          progBar.style.width = `${Math.max(5, Math.round(pct * 0.15))}%`;
+          progBar.style.width = `${Math.max(5, Math.round(pct * (mediaFile ? 0.15 : 0.9)))}%`;
         }
       });
     }
 
-    let mediaUrl = "";
-    let durationSec = 0;
-    let mediaFormat = "VIDEO_MP4";
+    let mediaUrl = editing?.mediaUrl || "";
+    let durationSec = Number(editing?.durationSec || 0);
+    let mediaFormat = editing?.mediaFormat || "VIDEO_MP4";
+
     if (!isContainer && mediaFile) {
+      statusEl.textContent = `Checking media length for ${title}…`;
       durationSec = await probeMediaDurationSec(mediaFile);
       const maxDur = uiCat === "MOVIES" ? 9600 : 6000;
       if (durationSec > maxDur) {
         throw new Error(`File duration exceeds the maximum allowed (${Math.round(maxDur / 60)} min).`);
       }
-      mediaFormat = String(mediaFile.type || "").startsWith("audio/") ? "AUDIO_MP3" : "VIDEO_MP4";
-      const ext = mediaFormat.startsWith("AUDIO") ? "mp3" : "mp4";
+      const isAudioFile = String(mediaFile.type || "").startsWith("audio/") ||
+        /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(mediaFile.name || "");
+      mediaFormat = isAudioFile ? "AUDIO_MP3" : "VIDEO_MP4";
+      const ext = isAudioFile ? "mp3" : "mp4";
       mediaUrl = await uploadCircleMedia({
         file: mediaFile,
         user: state.user,
@@ -1917,16 +2181,60 @@ async function handlePlayUpload(e) {
         workerFolder: "movies",
         mediaWorkerUrl: state.publicRelease?.mediaWorkerUrl || "",
         label: title,
+        fallbackMime: isAudioFile ? "audio/mpeg" : "video/mp4",
         onStatus: (msg, pct) => {
           statusEl.textContent = msg;
-          progBar.style.width = `${Math.max(15, pct)}%`;
+          progBar.style.width = `${Math.max(15, Math.min(96, pct))}%`;
         }
       });
     }
 
+    statusEl.textContent = editing ? "Saving updated details to CIRCLE Play…" : "Publishing to CIRCLE Play…";
+    progBar.style.width = "98%";
+
     const dbCategory = (isContainer || isEp) ? "SERIES" : uiCat;
     const isPaid = dbCategory === "MOVIES" || (dbCategory === "SERIES" && !isContainer);
     const priceKsh = (dbCategory === "MOVIES" || dbCategory === "SERIES") ? 5 : 0;
+
+    if (editing) {
+      const updatedFields = {
+        title: title.slice(0, 120),
+        description: description.slice(0, 800),
+        genre: genre.slice(0, 40),
+        releaseYear: releaseYear.slice(0, 4),
+        priceKsh,
+        mediaUrl,
+        previewUrl: mediaUrl,
+        coverUrl,
+        mediaFormat,
+        durationSec,
+        trailerYoutubeId,
+        trailerTitle: trailerYoutubeId ? `${title} — Official Trailer` : "",
+        seasonNumber: isEp ? Math.max(1, parseInt($("pu-season").value, 10) || 1) : Number(editing.seasonNumber || 1),
+        episodeNumber: isEp ? Math.max(1, parseInt($("pu-episode").value, 10) || 1) : Number(editing.episodeNumber || 1),
+        updatedAt: serverTimestamp()
+      };
+      await updateDoc(mediaRef, updatedFields);
+      if (state.activePlayerMedia && state.activePlayerMedia.id === editing.id) {
+        const merged = { ...state.activePlayerMedia, ...updatedFields };
+        state.activePlayerMedia = merged;
+        $("player-title").textContent = merged.title || "CIRCLE Play";
+        $("player-description").textContent = merged.description || "";
+        $("player-trailer-btn")?.classList.toggle("hidden", !merged.trailerYoutubeId);
+      }
+      progBar.style.width = "100%";
+      state.editingPlayMedia = null;
+      $("play-upload-form").reset();
+      $("pu-cover-url-hidden").value = "";
+      updatePlayCoverPreview("");
+      $("pu-lookup-results").classList.add("hidden");
+      progWrap.classList.add("hidden");
+      statusEl.textContent = "";
+      $("play-upload-modal").classList.add("hidden");
+      showToast(`Updated "${title}" on CIRCLE Play!`);
+      return;
+    }
+
     const creatorName = (state.profile?.displayName || state.profile?.username || state.user.displayName || "Creator").slice(0, 60);
 
     await setDoc(mediaRef, {
@@ -1971,8 +2279,10 @@ async function handlePlayUpload(e) {
       }).catch(() => {});
     }
 
+    progBar.style.width = "100%";
     $("play-upload-form").reset();
     $("pu-cover-url-hidden").value = "";
+    updatePlayCoverPreview("");
     $("pu-lookup-results").classList.add("hidden");
     progWrap.classList.add("hidden");
     statusEl.textContent = "";
@@ -2535,14 +2845,34 @@ function bindEvents() {
   $("btn-open-premium-modal").addEventListener("click", () => openMpesaModal(null, true));
   $("profile-premium-btn").addEventListener("click", () => openMpesaModal(null, true));
 
-  // Upload to CIRCLE Play Modal
-  $("btn-open-play-upload-modal")?.addEventListener("click", () => {
-    refreshPlayUploadFormVisibility();
-    $("play-upload-modal")?.classList.remove("hidden");
+  // Upload & Edit / Update CIRCLE Play Modal
+  $("btn-open-play-upload-modal")?.addEventListener("click", () => openPlayUploadModal(null));
+  $("player-edit-btn")?.addEventListener("click", () => {
+    if (state.activePlayerMedia) openPlayUploadModal(state.activePlayerMedia);
   });
-  $("play-upload-close")?.addEventListener("click", () => $("play-upload-modal")?.classList.add("hidden"));
+  $("play-upload-close")?.addEventListener("click", () => {
+    state.editingPlayMedia = null;
+    $("play-upload-modal")?.classList.add("hidden");
+  });
   $("pu-category")?.addEventListener("change", refreshPlayUploadFormVisibility);
+  $("pu-series-parent")?.addEventListener("change", suggestNextEpisodeNumber);
+  $("pu-season")?.addEventListener("input", suggestNextEpisodeNumber);
+  $("pu-title")?.addEventListener("input", () => {
+    const ytLink = $("pu-find-yt-trailer");
+    const t = $("pu-title").value.trim();
+    if (ytLink) {
+      ytLink.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${t || "movie"} official trailer`)}`;
+    }
+  });
+  $("pu-cover")?.addEventListener("change", () => {
+    const f = $("pu-cover").files?.[0];
+    if (f) {
+      const previewUrl = URL.createObjectURL(f);
+      updatePlayCoverPreview(previewUrl, `Selected: ${f.name}`);
+    }
+  });
   $("pu-auto-lookup-btn")?.addEventListener("click", handleAutoSynopsisLookup);
+  $("pu-delete-btn")?.addEventListener("click", handleDeletePlayMedia);
   $("play-upload-form")?.addEventListener("submit", handlePlayUpload);
 
   // Upload Reel Modal & Vertical Reel Navigation
@@ -2707,6 +3037,7 @@ function bindEvents() {
     if (!$("reel-upload-modal").classList.contains("hidden")) { $("reel-upload-modal").classList.add("hidden"); return; }
     if (!$("biz-create-modal").classList.contains("hidden")) { $("biz-create-modal").classList.add("hidden"); return; }
     if (!$("biz-item-modal").classList.contains("hidden")) { $("biz-item-modal").classList.add("hidden"); return; }
+    if (!$("pc-install-modal").classList.contains("hidden")) { $("pc-install-modal").classList.add("hidden"); return; }
     if (!$("ios-modal").classList.contains("hidden")) { $("ios-modal").classList.add("hidden"); return; }
     if (!$("mpesa-modal").classList.contains("hidden")) { closeMpesaModal(); return; }
     if (!$("comments-modal").classList.contains("hidden")) { closeCommentsModal(); return; }
@@ -2735,6 +3066,7 @@ const sharedCtx = {
 const socialHub = createSocialHubController(sharedCtx);
 const adminDash = createAdminDashboardController(sharedCtx);
 
+applyDeviceModeUi();
 captureIncomingReferralFromUrl();
 setupPwaInstall();
 bindEvents();
@@ -2753,6 +3085,7 @@ onAuthStateChanged(auth, (user) => {
   state.isAdmin = Boolean(user && user.emailVerified && ADMIN_EMAILS.has(String(user.email || "").toLowerCase()));
   $("nav-item-admin")?.classList.toggle("hidden", !state.isAdmin);
   $("mobile-drawer-admin-btn")?.classList.toggle("hidden", !state.isAdmin);
+  $("bottom-nav-admin")?.classList.toggle("hidden", !(state.isAdmin && state.pcMode));
 
   if (!user) {
     clearSubscriptions();
@@ -2771,6 +3104,17 @@ onAuthStateChanged(auth, (user) => {
     } else {
       adminDash.cleanup();
       if (state.activeTab === "admin") switchTab("play");
+    }
+    if (state.pendingTvPairCode) {
+      const code = state.pendingTvPairCode;
+      state.pendingTvPairCode = "";
+      switchTab("profile");
+      const pairInput = $("tv-pair-code-input");
+      if (pairInput) {
+        pairInput.value = `${code.slice(0, 3)} ${code.slice(3)}`;
+        pairInput.focus();
+      }
+      showToast("TV pairing code filled — tap Connect TV!");
     }
   }
 });

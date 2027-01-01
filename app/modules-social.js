@@ -100,7 +100,26 @@ export function createSocialHubController(ctx) {
     if (!user) return;
     const uid = user.uid;
 
-    // --- GAMING HUB ---
+    // --- WALLET & WITHDRAWALS (Always active on BOTH PC and iPhone/Mobile Profile!) ---
+    hubState.unsubs.push(
+      onSnapshot(doc(db, "user_wallets", uid), (snap) => {
+        hubState.wallet = snap.exists() ? snap.data() : null;
+        renderProfileWallet();
+      }, () => {})
+    );
+    hubState.unsubs.push(
+      onSnapshot(query(collection(db, "withdrawal_requests"), where("userId", "==", uid), limit(20)), (snap) => {
+        hubState.myWithdrawals = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
+        renderProfileWallet();
+      }, () => {})
+    );
+
+    // PC Desktop mode focuses on CIRCLE Play + Profile (+ Owner Admin) — skip phone-only Gaming, Business & Hearts feeds
+    if (state.pcMode) return;
+
+    // --- GAMING HUB (Phone / iPhone Mode) ---
     hubState.unsubs.push(
       onSnapshot(query(collection(db, "friendlyMatches"), where("memberUids", "array-contains", uid)), (snap) => {
         hubState.friendlyMatches = snap.docs
@@ -226,22 +245,6 @@ export function createSocialHubController(ctx) {
           .map((d) => ({ id: d.id, ...d.data() }))
           .sort((a, b) => tsToMs(b.updatedAt || b.createdAt) - tsToMs(a.updatedAt || a.createdAt));
         renderHeartsHub();
-      }, () => {})
-    );
-
-    // --- WALLET & WITHDRAWALS ---
-    hubState.unsubs.push(
-      onSnapshot(doc(db, "user_wallets", uid), (snap) => {
-        hubState.wallet = snap.exists() ? snap.data() : null;
-        renderProfileWallet();
-      }, () => {})
-    );
-    hubState.unsubs.push(
-      onSnapshot(query(collection(db, "withdrawal_requests"), where("userId", "==", uid), limit(20)), (snap) => {
-        hubState.myWithdrawals = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
-        renderProfileWallet();
       }, () => {})
     );
   }

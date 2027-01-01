@@ -54,15 +54,18 @@
           <img src="/assets/circle-logo.png" alt="CIRCLE official logo" />
         </div>
         <span class="chip chip-violet">PC • Mac • iPhone • iPad</span>
-        <h1>Welcome to CIRCLE</h1>
-        <p class="muted">
-          Full CIRCLE experience on PC &amp; iPhone — Stream &amp; Upload Movies, Series, Videos, Music &amp; Podcasts, Vertical Reels, Posts, Gaming Hub, Business, Hearts 18+, Messages, Wallet &amp; Android TV Link.
+        <h1 id="auth-title">Welcome to CIRCLE</h1>
+        <p id="auth-lead-copy" class="muted">
+          Stream &amp; Upload Movies, Series, Videos, Music &amp; Podcasts on CIRCLE Play, manage your Profile &amp; Wallet, and connect Android TV — or open on iPhone for the full phone experience.
         </p>
       </div>
 
       <div class="auth-actions">
         <button id="btn-google-signin" class="btn btn-primary btn-lg btn-block" type="button">
           Continue with Google
+        </button>
+        <button id="auth-install-btn" class="btn btn-gold btn-block hidden" type="button">
+          📲 Add CIRCLE to Home Screen
         </button>
         <div id="auth-error" class="alert alert-error hidden" role="alert"></div>
         <p class="tiny muted center">
@@ -104,22 +107,22 @@
           <button class="nav-item active" data-tab="play" type="button">
             <span class="nav-ico">🎬</span><span>CIRCLE Play</span>
           </button>
-          <button class="nav-item" data-tab="posts" type="button">
+          <button class="nav-item phone-only-nav" data-tab="posts" type="button">
             <span class="nav-ico">✨</span><span>Posts</span>
           </button>
-          <button class="nav-item" data-tab="reels" type="button">
+          <button class="nav-item phone-only-nav" data-tab="reels" type="button">
             <span class="nav-ico">🎞️</span><span>Reels</span>
           </button>
-          <button class="nav-item" data-tab="gaming" type="button">
+          <button class="nav-item phone-only-nav" data-tab="gaming" type="button">
             <span class="nav-ico">🎮</span><span>Gaming Hub</span>
           </button>
-          <button class="nav-item" data-tab="business" type="button">
+          <button class="nav-item phone-only-nav" data-tab="business" type="button">
             <span class="nav-ico">🏪</span><span>Business</span>
           </button>
-          <button class="nav-item" data-tab="hearts" type="button">
+          <button class="nav-item phone-only-nav" data-tab="hearts" type="button">
             <span class="nav-ico">❤️</span><span>Hearts 18+</span>
           </button>
-          <button class="nav-item" data-tab="messages" type="button">
+          <button class="nav-item phone-only-nav" data-tab="messages" type="button">
             <span class="nav-ico">💬</span><span>Messages</span>
           </button>
           <button class="nav-item" data-tab="profile" type="button">
@@ -132,8 +135,8 @@
       </div>
 
       <div class="sidebar-footer">
-        <button id="sidebar-install-btn" class="btn btn-soft btn-block hidden" type="button">
-          Install App
+        <button id="sidebar-install-btn" class="btn btn-gold btn-block hidden" type="button">
+          📲 Add to Home Screen
         </button>
         <div class="user-pill">
           <img id="sidebar-avatar" class="avatar-sm" src="/assets/circle-logo.png" alt="" />
@@ -154,7 +157,7 @@
           <span class="mobile-header-title" id="mobile-page-title">CIRCLE Play</span>
         </div>
         <div class="mobile-header-right">
-          <button id="mobile-install-btn" class="btn btn-soft btn-xs hidden" type="button">Install</button>
+          <button id="mobile-install-btn" class="btn btn-gold btn-xs hidden" type="button">➕ Add App</button>
           <button id="mobile-tv-btn" class="btn btn-ghost btn-xs" type="button">📺 TV</button>
         </div>
       </header>
@@ -187,8 +190,8 @@
         <div id="play-empty" class="empty-state hidden">No titles match your filter yet.</div>
       </section>
 
-      <!-- TAB 2: POSTS FEED -->
-      <section id="tab-posts" class="tab-panel">
+      <!-- TAB 2: POSTS FEED (Phone / iPhone Mode) -->
+      <section id="tab-posts" class="tab-panel phone-only-section">
         <div class="section-header">
           <div>
             <h2>Posts</h2>
@@ -219,8 +222,8 @@
         <div id="posts-empty" class="empty-state hidden">No posts to show yet.</div>
       </section>
 
-      <!-- TAB 3: VERTICAL REELS (TikTok / Shorts vertical scroll on PC & iPhone) -->
-      <section id="tab-reels" class="tab-panel tab-panel-reels">
+      <!-- TAB 3: VERTICAL REELS (Phone / iPhone Mode) -->
+      <section id="tab-reels" class="tab-panel tab-panel-reels phone-only-section">
         <div class="section-header reels-header-bar">
           <div>
             <h2>Reels</h2>
@@ -236,8 +239,8 @@
         <div id="reels-empty" class="empty-state hidden">No reels published yet. Tap Upload Reel to post the first one!</div>
       </section>
 
-      <!-- TAB 4: GAMING HUB -->
-      <section id="tab-gaming" class="tab-panel">
+      <!-- TAB 4: GAMING HUB (Phone / iPhone Mode) -->
+      <section id="tab-gaming" class="tab-panel phone-only-section">
         <div class="section-header">
           <div>
             <h2>Gaming Hub</h2>
@@ -254,8 +257,8 @@
         <div id="gaming-content"></div>
       </section>
 
-      <!-- TAB 5: BUSINESS MARKETPLACE -->
-      <section id="tab-business" class="tab-panel">
+      <!-- TAB 5: BUSINESS MARKETPLACE (Phone / iPhone Mode) -->
+      <section id="tab-business" class="tab-panel phone-only-section">
         <div class="section-header">
           <div>
             <h2>CIRCLE Business</h2>
@@ -275,8 +278,8 @@
         <div id="business-content"></div>
       </section>
 
-      <!-- TAB 6: CIRCLE HEARTS (18+) -->
-      <section id="tab-hearts" class="tab-panel">
+      <!-- TAB 6: CIRCLE HEARTS (18+) (Phone / iPhone Mode) -->
+      <section id="tab-hearts" class="tab-panel phone-only-section">
         <div class="section-header">
           <div>
             <h2>CIRCLE Hearts (18+)</h2>
@@ -290,8 +293,8 @@
         <div id="hearts-content"></div>
       </section>
 
-      <!-- TAB 7: MESSAGES -->
-      <section id="tab-messages" class="tab-panel">
+      <!-- TAB 7: MESSAGES (Phone / iPhone Mode) -->
+      <section id="tab-messages" class="tab-panel phone-only-section">
         <div class="messages-layout">
           <div class="conversations-pane" id="conversations-pane">
             <div class="pane-head pane-head-flex">
@@ -410,16 +413,16 @@
               <div class="device-row">
                 <div>
                   <strong>PC &amp; Mac Desktop App</strong>
-                  <p class="tiny muted">Install directly from Chrome, Edge, or Safari for a standalone window.</p>
+                  <p class="tiny muted">Add CIRCLE to your desktop / taskbar for a standalone full-screen window.</p>
                 </div>
-                <button id="profile-install-pc-btn" class="btn btn-soft btn-sm" type="button">Install</button>
+                <button id="profile-install-pc-btn" class="btn btn-gold btn-sm" type="button">Add to Desktop</button>
               </div>
               <div class="device-row">
                 <div>
                   <strong>iPhone &amp; iPad (iOS)</strong>
                   <p class="tiny muted">In Safari, tap <strong>Share ⎋</strong> → <strong>Add to Home Screen</strong>.</p>
                 </div>
-                <button id="profile-ios-guide-btn" class="btn btn-ghost btn-sm" type="button">How to Add</button>
+                <button id="profile-ios-guide-btn" class="btn btn-soft btn-sm" type="button">Add to Home Screen</button>
               </div>
               <div class="device-row">
                 <div>
@@ -482,18 +485,25 @@
           <!-- Release Publisher & Official Broadcast Panel -->
           <div id="admin-release-panel" class="admin-release-grid">
             <form id="admin-rel-form" class="card hub-section-card">
-              <h3>🚀 Publish Universal App Update (All 4 Platforms)</h3>
-              <p class="tiny muted">Updates Android Phone, Android TV, PC &amp; iPhone together and updates all Referral Links automatically.</p>
+              <h3>🚀 Publish App Update (All 4 Platforms)</h3>
+              <p class="tiny muted">
+                ✅ Universal Portal &amp; APK links are already pre-filled — just enter the new <strong>Version</strong> and <strong>What's New</strong>, then publish!
+              </p>
               <label class="label" for="admin-rel-version">Version Name</label>
               <input id="admin-rel-version" class="input" type="text" placeholder="e.g. 1.2" required />
-              <label class="label" for="admin-rel-website">Universal Website / Portal URL (HTTPS)</label>
-              <input id="admin-rel-website" class="input" type="url" placeholder="https://circle-kenya-money-2026.web.app" required />
-              <label class="label" for="admin-rel-apk">Universal Android Phone &amp; TV APK URL (HTTPS)</label>
-              <input id="admin-rel-apk" class="input" type="url" placeholder="https://github.com/eddyisrael998/circle-downloads-o1/releases/latest/download/Circle.apk" required />
-              <label class="label" for="admin-rel-worker">Optional High-Speed Media Worker URL (HTTPS)</label>
-              <input id="admin-rel-worker" class="input" type="url" placeholder="https://circle-r2-media.your-subdomain.workers.dev" />
-              <label class="label" for="admin-rel-notes">What's New</label>
-              <textarea id="admin-rel-notes" class="textarea" rows="2" placeholder="Describe what changed in this update…"></textarea>
+              <label class="label" for="admin-rel-notes">What's New / Release Notes</label>
+              <textarea id="admin-rel-notes" class="textarea" rows="3" placeholder="Describe what changed in this update…"></textarea>
+              <details style="margin: 4px 0;">
+                <summary class="tiny muted" style="cursor:pointer;font-weight:700;color:#34d399;">🔗 Universal Site &amp; APK Links (Already Pre-Filled ✓ — click only to edit)</summary>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+                  <label class="label" for="admin-rel-website">Universal Website / Portal URL (HTTPS)</label>
+                  <input id="admin-rel-website" class="input" type="url" value="https://circle-kenya-money-2026.web.app" placeholder="https://circle-kenya-money-2026.web.app" required />
+                  <label class="label" for="admin-rel-apk">Universal Android Phone &amp; TV APK URL (HTTPS)</label>
+                  <input id="admin-rel-apk" class="input" type="url" value="https://github.com/eddyisrael998/circle-downloads-o1/releases/latest/download/Circle.apk" placeholder="https://github.com/eddyisrael998/circle-downloads-o1/releases/latest/download/Circle.apk" required />
+                  <label class="label" for="admin-rel-worker">Optional High-Speed Media Worker URL (HTTPS)</label>
+                  <input id="admin-rel-worker" class="input" type="url" placeholder="https://circle-r2-media.your-subdomain.workers.dev" />
+                </div>
+              </details>
               <div id="admin-rel-status" class="tiny muted"></div>
               <button id="admin-rel-submit" class="btn btn-gold btn-block" type="submit">Publish Update to All Devices</button>
             </form>
@@ -518,17 +528,20 @@
       <button class="bottom-nav-item active" data-tab="play" type="button">
         <span>🎬</span><small>Play</small>
       </button>
-      <button class="bottom-nav-item" data-tab="posts" type="button">
+      <button class="bottom-nav-item phone-only-nav" data-tab="posts" type="button">
         <span>✨</span><small>Posts</small>
       </button>
-      <button class="bottom-nav-item" data-tab="reels" type="button">
+      <button class="bottom-nav-item phone-only-nav" data-tab="reels" type="button">
         <span>🎞️</span><small>Reels</small>
       </button>
-      <button id="btn-mobile-hub-drawer" class="bottom-nav-item" type="button">
+      <button id="btn-mobile-hub-drawer" class="bottom-nav-item phone-only-nav" type="button">
         <span>🧭</span><small>Hub</small>
       </button>
       <button class="bottom-nav-item" data-tab="profile" type="button">
         <span>👤</span><small>Profile</small>
+      </button>
+      <button id="bottom-nav-admin" class="bottom-nav-item hidden" data-tab="admin" type="button">
+        <span>🛡️</span><small>Admin</small>
       </button>
     </nav>
   </div>
@@ -602,7 +615,7 @@
         </div>
 
         <label class="label" for="pu-desc">Synopsis / Description</label>
-        <textarea id="pu-desc" class="textarea" rows="3" maxlength="800" placeholder="Auto-filled or write your synopsis…"></textarea>
+        <textarea id="pu-desc" class="textarea" rows="3" maxlength="800" placeholder="Click ✨ Auto Synopsis or write your synopsis…"></textarea>
 
         <div id="pu-trailer-wrap">
           <label class="label" for="pu-trailer">Official YouTube Trailer Link or Video ID (optional, zero charges)</label>
@@ -613,11 +626,15 @@
         </div>
 
         <label class="label" for="pu-cover">Cover / Poster Image</label>
+        <div id="pu-cover-preview-wrap" class="cover-preview-wrap hidden">
+          <img id="pu-cover-preview" class="cover-preview-img" src="" alt="Selected poster preview" />
+          <span id="pu-cover-preview-note" class="tiny muted">Poster ready</span>
+        </div>
         <input id="pu-cover" class="input" type="file" accept="image/*" />
         <input id="pu-cover-url-hidden" type="hidden" />
 
         <div id="pu-media-file-wrap">
-          <label class="label" for="pu-media">Media File (Video or Audio)</label>
+          <label id="pu-media-label" class="label" for="pu-media">Media File (Video or Audio)</label>
           <input id="pu-media" class="input" type="file" accept="video/*,audio/*" />
         </div>
 
@@ -625,7 +642,10 @@
           <div id="pu-progress-bar" class="progress-bar"></div>
         </div>
         <div id="pu-status" class="tiny muted"></div>
-        <button id="pu-submit" class="btn btn-primary btn-lg btn-block" type="submit">Publish to CIRCLE Play</button>
+        <div class="upload-submit-row">
+          <button id="pu-submit" class="btn btn-primary btn-lg btn-block" type="submit">Publish to CIRCLE Play</button>
+          <button id="pu-delete-btn" class="btn btn-danger btn-sm hidden" type="button">🗑️ Delete Title</button>
+        </div>
       </form>
     </div>
   </div>
@@ -788,6 +808,7 @@
         </div>
         <div class="modal-header-actions">
           <span id="player-preview-pill" class="chip chip-gold hidden">Free Preview • 3:00 left</span>
+          <button id="player-edit-btn" class="btn btn-soft btn-xs hidden" type="button">✏️ Edit / Update</button>
           <button id="player-watch-party-btn" class="btn btn-soft btn-xs hidden" type="button">👥 Watch Party</button>
           <button id="player-trailer-btn" class="btn btn-red btn-xs hidden" type="button">▶ Official Trailer</button>
           <a id="player-download-btn" class="btn btn-soft btn-xs hidden" download target="_blank" rel="noopener">⬇ Download</a>
@@ -915,7 +936,30 @@
         <li>Scroll down the menu and tap <strong>Add to Home Screen</strong> (<strong>➕</strong>).</li>
         <li>Tap <strong>Add</strong> in the top-right corner — CIRCLE is now on your Home Screen!</li>
       </ol>
-      <button id="ios-done-btn" class="btn btn-primary btn-block" type="button">Got It</button>
+      <div class="referral-actions">
+        <button id="ios-copy-link-btn" class="btn btn-soft btn-sm" type="button">Copy Link for Safari</button>
+        <button id="ios-done-btn" class="btn btn-primary btn-sm" type="button">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PC / MAC ADD-TO-HOME-SCREEN / INSTALL APP GUIDE MODAL -->
+  <div id="pc-install-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pc-install-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="pc-install-title">Add CIRCLE to Your PC / Desktop</h3>
+        <button id="pc-install-close" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="small muted">Install CIRCLE on your desktop &amp; taskbar so it opens in its own app window with one click:</p>
+      <ol class="ios-steps">
+        <li><strong>Google Chrome (Windows / Mac):</strong> Click the <strong>Install icon (🖥️↓)</strong> on the right side of the address bar — or open <strong>⋮ Menu → Cast, save, and share → Install page as app</strong>.</li>
+        <li><strong>Microsoft Edge:</strong> Click the <strong>App available icon</strong> in the address bar — or open <strong>⋯ Menu → Apps → Install CIRCLE</strong>.</li>
+        <li><strong>Safari (Mac):</strong> Click <strong>File → Add to Dock…</strong> in the top menu bar.</li>
+      </ol>
+      <div class="referral-actions">
+        <button id="pc-copy-link-btn" class="btn btn-soft btn-sm" type="button">Copy App Link</button>
+        <button id="pc-install-done" class="btn btn-primary btn-sm" type="button">Got It</button>
+      </div>
     </div>
   </div>
 

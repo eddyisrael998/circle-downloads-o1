@@ -1,7 +1,7 @@
 {
-  "name": "CIRCLE — Official Android App",
+  "name": "CIRCLE — Official App for Android, TV, iPhone & PC",
   "short_name": "CIRCLE",
-  "description": "Download the official CIRCLE Android app by Circlora Technologies. Posts, Reels, CIRCLE Play cinema, Gaming Hub, Hearts, Messages, and Kenyan Business Marketplace.",
+  "description": "Official CIRCLE portal by Circlora Technologies for Android Phone, Android TV, iPhone & PC. CIRCLE Play cinema, Posts, Reels, Gaming Hub, Hearts, Messages & Business.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,7 +10,7 @@
   "lang": "en-KE",
   "icons": [
     {
-      "src": "assets/circle-logo.png",
+      "src": "assets/circle-logo-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
@@ -19,14 +19,20 @@
       "src": "assets/circle-logo.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "assets/circle-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "related_applications": [
     {
       "platform": "play",
       "id": "com.aistudio.circle.mzkqpr",
-      "url": "https://eddyisrael998.github.io/circle-downloads-o1/"
+      "url": "https://circle-kenya-money-2026.web.app/"
     }
   ]
 }

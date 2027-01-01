@@ -1,4 +1,4 @@
-const CACHE_NAME = "circle-pwa-shell-v6";
+const CACHE_NAME = "circle-pwa-shell-v11";
 const SHELL_ASSETS = [
   "/app/",
   "/app/index.html",
@@ -8,7 +8,8 @@ const SHELL_ASSETS = [
   "/app/modules-social.js",
   "/app/admin-module.js",
   "/app/manifest.webmanifest",
-  "/assets/circle-logo.png"
+  "/assets/circle-logo.png",
+  "/assets/circle-logo-192.png"
 ];
 
 self.addEventListener("install", (event) => {
