@@ -1,17 +1,22 @@
 :root {
-  --bg: #070912;
-  --bg-elev: #0f1424;
-  --card: #151c31;
-  --card-2: #1c2540;
-  --border: rgba(255, 255, 255, 0.11);
-  --text: #f8fafc;
-  --muted: #a6b0cf;
-  --primary: #8b5cf6;
-  --primary-2: #d946ef;
-  --gold: #ffc857;
-  --green: #22c55e;
-  --danger: #ef4444;
-  --radius: 18px;
+  --grad-start: #120B22;
+  --grad-mid: #1D1336;
+  --grad-end: #2A194C;
+  --bg: #120B22;
+  --bg-elev: #1A122E;
+  --card: rgba(37, 26, 66, 0.82);
+  --card-2: rgba(49, 35, 84, 0.86);
+  --input-bg: rgba(15, 11, 28, 0.88);
+  --border: rgba(203, 178, 255, 0.28);
+  --text: #F2ECFF;
+  --muted: #C9BCDF;
+  --primary: #A78BFA;
+  --primary-2: #D946EF;
+  --gold: #FFD54F;
+  --green: #34D399;
+  --danger: #EF4444;
+  --rose: #FF75A0;
+  --radius: 20px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -20,12 +25,35 @@
 
 html, body {
   height: 100%;
-  background: radial-gradient(circle at 15% 10%, rgba(139, 92, 246, 0.2), transparent 40%),
-              radial-gradient(circle at 85% 20%, rgba(217, 70, 239, 0.14), transparent 40%),
-              var(--bg);
+  background: radial-gradient(circle at 14% 8%, color-mix(in srgb, var(--primary) 24%, transparent), transparent 44%),
+              radial-gradient(circle at 86% 18%, color-mix(in srgb, var(--primary-2) 16%, transparent), transparent 42%),
+              linear-gradient(165deg, var(--grad-start) 0%, var(--grad-mid) 52%, var(--grad-end) 100%);
+  background-attachment: fixed;
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+body[data-appearance="light"] .sidebar {
+  background: rgba(255, 255, 255, 0.88);
+}
+body[data-appearance="light"] .mobile-header {
+  background: rgba(248, 245, 255, 0.84);
+}
+body[data-appearance="light"] .nav-item:hover {
+  background: rgba(107, 70, 193, 0.08);
+  color: var(--text);
+}
+body[data-appearance="light"] .nav-item.active {
+  color: var(--text);
+}
+body[data-appearance="light"] .btn-soft {
+  color: var(--primary);
+}
+body[data-appearance="light"] .glass-circle-btn {
+  color: var(--primary);
+  border-color: rgba(107, 70, 193, 0.28);
+  background: rgba(107, 70, 193, 0.12);
 }
 
 .hidden { display: none !important; }
@@ -86,7 +114,7 @@ html, body {
 
 .input, .textarea, .select {
   width: 100%;
-  background: #0b0f1c;
+  background: var(--input-bg);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -265,15 +293,112 @@ html, body {
   position: sticky;
   top: 0;
   z-index: 30;
-  padding: calc(10px + var(--safe-top)) 14px 10px;
-  background: rgba(11, 15, 28, 0.92);
+  padding: calc(8px + var(--safe-top)) 12px 8px;
+  background: rgba(18, 11, 34, 0.78);
   border-bottom: 1px solid var(--border);
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
-.mobile-header-left, .mobile-header-right { display: flex; align-items: center; gap: 8px; }
-.mobile-header-title { font-weight: 800; font-size: 16px; }
+.mobile-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.mobile-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.brand-thumb-home {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.mobile-brand-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mobile-header-title {
+  font-weight: 900;
+  font-size: 19px;
+  line-height: 1.1;
+  letter-spacing: 0.7px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mobile-header-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.glass-circle-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.34), rgba(139, 92, 246, 0.22));
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s ease;
+}
+.glass-circle-btn:active { transform: scale(0.92); }
+.circle-notif-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #FF3B5C;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--grad-start);
+}
+.home-avatar-ring-btn {
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #DF8BFF, #7B9BFF);
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.home-avatar-ring-btn img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
 
 .tab-panel {
   display: none;
@@ -688,33 +813,58 @@ html, body {
   background: rgba(255, 255, 255, 0.03); border-radius: 16px; border: 1px dashed var(--border);
 }
 
-/* Mobile Bottom Nav (iPhone / Android Phones) */
+/* Exact Android CircleGlassBottomNavBar (Floating Luminous Pill) */
 .bottom-nav {
   display: none;
   position: fixed;
-  left: 0; right: 0; bottom: 0;
+  left: 14px;
+  right: 14px;
+  bottom: calc(8px + var(--safe-bottom));
+  height: 68px;
   z-index: 40;
-  background: rgba(11, 15, 28, 0.96);
-  border-top: 1px solid var(--border);
-  backdrop-filter: blur(18px);
-  padding: 6px 6px calc(6px + var(--safe-bottom));
-  grid-template-columns: repeat(5, 1fr);
+  border-radius: 30px;
+  background: linear-gradient(135deg, rgba(77, 44, 148, 0.88), rgba(110, 69, 191, 0.88), rgba(73, 53, 156, 0.88));
+  border: 1.15px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 14px 36px rgba(10, 4, 24, 0.55);
+  padding: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  gap: 4px;
 }
 .bottom-nav-item {
+  height: 54px;
+  border-radius: 24px;
   background: transparent;
-  border: none;
-  color: var(--muted);
+  border: 1.1px solid transparent;
+  color: rgba(255, 255, 255, 0.78);
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
-  padding: 6px 4px;
-  font-size: 19px;
+  padding: 4px;
   cursor: pointer;
+  transition: transform 0.16s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
-.bottom-nav-item small { font-size: 11px; font-weight: 700; }
-.bottom-nav-item.active { color: #fff; }
-.bottom-nav-item.active small { color: var(--gold); }
+.bottom-nav-item:active { transform: scale(0.93); }
+.bottom-nav-item .bnav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.18s ease;
+}
+.bottom-nav-item small { font-size: 11px; font-weight: 700; letter-spacing: 0.1px; }
+.bottom-nav-item.active {
+  background: linear-gradient(135deg, #AF63FF, #7D48F5);
+  border-color: rgba(255, 255, 255, 0.75);
+  color: #ffffff;
+  transform: scale(1.02);
+  box-shadow: 0 6px 18px rgba(125, 72, 245, 0.42);
+}
+.bottom-nav-item.active .bnav-icon { transform: scale(1.1); }
+.bottom-nav-item.active small { color: #ffffff; font-weight: 800; }
 
 /* Toast */
 .toast {
@@ -920,8 +1070,560 @@ body.pc-mode .phone-only-nav,
 body.pc-mode .phone-only-section {
   display: none !important;
 }
+body:not(.pc-mode) .pc-only-nav {
+  display: none !important;
+}
 body.pc-mode .bottom-nav {
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+
+/* ==================================================================
+   100% ANDROID-MATCHED HOME DASHBOARD (CircleHomeDashboardSection.kt)
+   ================================================================== */
+.home-android-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: calc(98px + var(--safe-bottom)) !important;
+}
+
+/* 1. CircleNewYearCountdownCard */
+.ny-countdown-card {
+  background: linear-gradient(135deg, #1F1147, #3B1578, #1E1B4B);
+  border: 1.1px solid rgba(255, 213, 79, 0.52);
+  border-radius: 18px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 10px 26px rgba(10, 4, 24, 0.35);
+}
+body[data-appearance="light"] .ny-countdown-card {
+  background: linear-gradient(135deg, #4C1D95, #7C3AED, #5B21B6);
+}
+.ny-countdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ny-countdown-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 13.5px;
+}
+.ny-countdown-title svg { color: #FFD54F; }
+.ny-live-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  color: #FFD54F;
+  background: rgba(255, 213, 79, 0.22);
+  border: 0.9px solid rgba(255, 213, 79, 0.6);
+}
+.ny-digit-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.ny-digit-tile {
+  background: rgba(0, 0, 0, 0.34);
+  border-radius: 11px;
+  padding: 6px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.ny-digit-tile span {
+  font-size: 18px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.ny-digit-tile small {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+.ny-accent-gold { border: 0.9px solid rgba(255, 213, 79, 0.45); }
+.ny-accent-gold small { color: #FFD54F; }
+.ny-accent-sky { border: 0.9px solid rgba(56, 189, 248, 0.45); }
+.ny-accent-sky small { color: #38BDF8; }
+.ny-accent-purple { border: 0.9px solid rgba(192, 132, 252, 0.45); }
+.ny-accent-purple small { color: #C084FC; }
+.ny-accent-pink { border: 0.9px solid rgba(244, 114, 182, 0.45); }
+.ny-accent-pink small { color: #F472B6; }
+
+/* 2. CircleWelcomeHeroBanner (3-Slide Horizontal Carousel) */
+.android-hero-wrap {
+  position: relative;
+}
+.android-hero-track {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.android-hero-track::-webkit-scrollbar { display: none; }
+.android-hero-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  position: relative;
+  height: 138px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1.15px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 12px 28px rgba(14, 6, 36, 0.4);
+}
+.slide-welcome { background: linear-gradient(125deg, #53249B, #6B35C9 52%, #B35CFF); }
+.slide-play { background: linear-gradient(125deg, #3E1F88, #6B35C9 52%, #E056FD); }
+.slide-gaming { background: linear-gradient(125deg, #232C85, #6B35C9 52%, #8C6EFF); }
+.android-hero-orb {
+  position: absolute;
+  right: -12px;
+  top: -18px;
+  width: 155px;
+  height: 155px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 156, 245, 0.48), transparent 70%);
+  pointer-events: none;
+}
+.android-hero-ring {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+}
+.android-hero-inner {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 12px 14px 22px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.android-hero-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.android-hero-copy h3 {
+  font-size: 18px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.android-hero-copy p {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.92);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.android-hero-cta {
+  margin-top: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.android-hero-emblem {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.4), rgba(123, 82, 255, 0.14));
+  border: 1.4px solid rgba(255, 255, 255, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.android-hero-emblem img {
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+  object-fit: cover;
+}
+.android-hero-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+.hero-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.42);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.hero-dot.active {
+  width: 16px;
+  background: #ffffff;
+}
+
+/* 3. Exact Android 2x3 LuminousGlassModuleCard Grid */
+.android-module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.android-module-card {
+  position: relative;
+  height: 108px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1.15px solid rgba(255, 255, 255, 0.52);
+  background: #140B29;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(8, 3, 20, 0.36);
+  transition: transform 0.14s ease;
+}
+.android-module-card:active { transform: scale(0.97); }
+.android-module-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.android-module-scrim {
+  position: absolute;
+  inset: 0;
+}
+.mod-hearts .android-module-scrim { background: linear-gradient(180deg, rgba(14,8,29,0.24) 0%, transparent 34%, rgba(179,41,154,0.66) 62%, rgba(10,5,23,0.94) 100%); }
+.mod-business .android-module-scrim { background: linear-gradient(180deg, rgba(14,8,29,0.24) 0%, transparent 34%, rgba(217,119,6,0.66) 62%, rgba(10,5,23,0.94) 100%); }
+.mod-posts .android-module-scrim { background: linear-gradient(180deg, rgba(14,8,29,0.24) 0%, transparent 34%, rgba(123,63,228,0.66) 62%, rgba(10,5,23,0.94) 100%); }
+.mod-gaming .android-module-scrim { background: linear-gradient(180deg, rgba(14,8,29,0.24) 0%, transparent 34%, rgba(59,78,232,0.66) 62%, rgba(10,5,23,0.94) 100%); }
+.mod-messages .android-module-scrim { background: linear-gradient(180deg, rgba(14,8,29,0.24) 0%, transparent 34%, rgba(37,99,235,0.66) 62%, rgba(10,5,23,0.94) 100%); }
+.mod-play .android-module-scrim { background: linear-gradient(180deg, rgba(14,8,29,0.24) 0%, transparent 34%, rgba(147,51,234,0.66) 62%, rgba(10,5,23,0.94) 100%); }
+.android-module-content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.android-module-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.android-module-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(20, 11, 41, 0.66);
+  border: 0.9px solid rgba(255, 255, 255, 0.56);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.android-module-arrow {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: rgba(20, 11, 41, 0.58);
+  border: 0.8px solid rgba(255, 255, 255, 0.48);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.android-module-text {
+  display: flex;
+  flex-direction: column;
+}
+.android-module-text strong {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.android-module-text span {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.88);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 4. Exact Android Full-Width CIRCLE Reels Banner */
+.android-reels-banner {
+  position: relative;
+  height: 78px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1.15px solid rgba(236, 72, 153, 0.65);
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(14, 6, 30, 0.4);
+}
+.android-reels-banner img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.android-reels-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(21,10,40,0.92) 0%, rgba(40,14,69,0.72) 58%, rgba(17,8,32,0.42) 100%);
+}
+.android-reels-inner {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.android-reels-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.9), rgba(124, 58, 237, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.android-reels-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.android-reels-copy strong {
+  font-size: 15px;
+  font-weight: 900;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.android-reels-copy span {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.android-reels-create-pill {
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: rgba(22, 11, 42, 0.78);
+  border: 1.1px solid rgba(255, 255, 255, 0.72);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.android-admin-banner {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1.15px solid rgba(255, 213, 79, 0.6);
+  background: linear-gradient(135deg, #4B2B8E, #1D1336 62%, #78350F);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.android-admin-ico { font-size: 22px; }
+
+/* 5. Exact Android CircleHomeQuickAccessRow */
+.android-qa-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.android-qa-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.android-qa-head h3 {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.android-qa-see-all {
+  background: transparent;
+  border: none;
+  color: var(--primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+.android-qa-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.android-qa-row::-webkit-scrollbar { display: none; }
+.android-qa-tile {
+  position: relative;
+  flex: 0 0 88px;
+  height: 76px;
+  border-radius: 15px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  padding: 0;
+  cursor: pointer;
+  background: #1D1336;
+}
+.android-qa-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.android-qa-scrim, .android-qa-grad {
+  position: absolute;
+  inset: 0;
+}
+.qa-tournaments .android-qa-scrim { background: linear-gradient(180deg, rgba(217,119,6,0.45), rgba(107,33,168,0.72) 55%, rgba(14,8,31,0.92)); }
+.qa-clubs .android-qa-scrim { background: linear-gradient(180deg, rgba(79,70,229,0.45), rgba(29,78,216,0.72) 55%, rgba(14,8,31,0.92)); }
+.qa-ads .android-qa-scrim { background: linear-gradient(180deg, rgba(219,39,119,0.45), rgba(126,34,206,0.72) 55%, rgba(14,8,31,0.92)); }
+.qa-business .android-qa-scrim { background: linear-gradient(180deg, rgba(147,51,234,0.45), rgba(67,56,202,0.72) 55%, rgba(14,8,31,0.92)); }
+.qa-financial .android-qa-grad { background: linear-gradient(135deg, #059669, #0369A1); }
+.qa-settings .android-qa-grad { background: linear-gradient(135deg, #6D28D9, #312E81); }
+.android-qa-inner {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+.android-qa-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(18, 9, 38, 0.58);
+  border: 0.9px solid rgba(255, 255, 255, 0.55);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+.android-qa-inner > span:last-child {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Android 8-Theme Gallery inside Profile */
+.appearance-mode-row {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 12px;
+  flex-wrap: wrap;
+}
+.theme-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.theme-swatch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: var(--card-2);
+  border: 1.2px solid var(--border);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+.theme-swatch:active { transform: scale(0.97); }
+.theme-swatch.active {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1.5px var(--gold);
+}
+.theme-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+}
+
+.pc-shortcut-box {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .cover-preview-wrap {

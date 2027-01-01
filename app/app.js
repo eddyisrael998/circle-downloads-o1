@@ -14,6 +14,7 @@ import {
   doc,
   query,
   where,
+  orderBy,
   limit,
   onSnapshot,
   addDoc,
@@ -190,6 +191,7 @@ function applyDeviceModeUi() {
       ? "CIRCLE Play & Profile on PC — Stream & Upload Movies, Series, Videos, Music & Podcasts, manage your Profile & Wallet, and connect Android TV."
       : "Full CIRCLE Phone experience on iPhone — CIRCLE Play, Posts, Vertical Reels, Gaming Hub, Business, Hearts 18+, Messages, Wallet & Android TV Link.";
   }
+  state.activeTab = state.pcMode ? "play" : "home";
 }
 
 function isStandaloneMode() {
@@ -490,15 +492,16 @@ function setupPwaInstall() {
         $("install-banner").classList.remove("hidden");
       }
     } else {
-      $("sidebar-install-btn").textContent = hasNativePrompt ? "📲 Install CIRCLE App" : "📲 Add to Home Screen";
+      $("sidebar-install-btn").textContent = hasNativePrompt ? "📲 Install CIRCLE App" : "📲 Add to PC Desktop";
       $("mobile-install-btn").textContent = hasNativePrompt ? "📲 Install" : "➕ Add App";
-      $("auth-install-btn").textContent = hasNativePrompt ? "📲 Install CIRCLE Desktop App" : "📲 Add CIRCLE to Home Screen";
+      $("auth-install-btn").textContent = hasNativePrompt ? "📲 Install CIRCLE Desktop App" : "📲 Add CIRCLE to PC Desktop";
+      $("pc-native-install-btn")?.classList.toggle("hidden", !hasNativePrompt);
       if (!sessionStorage.getItem("circle_install_dismissed")) {
-        $("install-banner-title").textContent = "Add CIRCLE to Your Home Screen / Desktop";
+        $("install-banner-title").textContent = "Add CIRCLE to Your PC Desktop";
         $("install-banner-desc").textContent = hasNativePrompt
           ? "Click Install to add CIRCLE directly to your PC desktop & taskbar."
-          : "Install CIRCLE as a standalone desktop app on Chrome, Edge, or Mac Safari.";
-        $("install-banner-cta").textContent = hasNativePrompt ? "Install App" : "Add to Home Screen";
+          : "Click Add to Desktop to save a 1-click CIRCLE shortcut right on your PC.";
+        $("install-banner-cta").textContent = hasNativePrompt ? "Install App" : "Add to Desktop";
         $("install-banner").classList.remove("hidden");
       }
     }
@@ -520,17 +523,45 @@ function setupPwaInstall() {
     showToast("CIRCLE added to your Home Screen!");
   });
 
-  const triggerInstall = async () => {
-    if (state.deferredInstallPrompt) {
-      state.deferredInstallPrompt.prompt();
-      const choice = await state.deferredInstallPrompt.userChoice.catch(() => null);
-      if (choice && choice.outcome === "accepted") {
-        hideAllInstallPrompts();
-        showToast("CIRCLE installed!");
-      }
-      state.deferredInstallPrompt = null;
-      return;
+  const triggerNativeInstallPrompt = async () => {
+    if (!state.deferredInstallPrompt) return false;
+    state.deferredInstallPrompt.prompt();
+    const choice = await state.deferredInstallPrompt.userChoice.catch(() => null);
+    if (choice && choice.outcome === "accepted") {
+      hideAllInstallPrompts();
+      $("pc-install-modal")?.classList.add("hidden");
+      showToast("CIRCLE installed on your PC!");
     }
+    state.deferredInstallPrompt = null;
+    $("pc-native-install-btn")?.classList.add("hidden");
+    return true;
+  };
+
+  const downloadPcDesktopShortcut = () => {
+    const targetUrl = `${resolveUniversalSiteOrigin()}/app/?device=pc`;
+    const isMac = /Mac|Macintosh/i.test(navigator.platform || navigator.userAgent || "") && !isIosDevice();
+    let filename = "CIRCLE.url";
+    let content = `[InternetShortcut]\r\nURL=${targetUrl}\r\n`;
+    let mime = "application/internet-shortcut";
+    if (isMac) {
+      filename = "CIRCLE.webloc";
+      content = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>URL</key><string>${targetUrl}</string></dict></plist>\n`;
+      mime = "application/xml";
+    }
+    const blob = new Blob([content], { type: mime });
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+    showToast(`Downloaded ${filename}! Drag it to your Desktop and double-click to open CIRCLE.`);
+  };
+
+  const triggerInstall = async () => {
+    if (await triggerNativeInstallPrompt()) return;
     if (isIosDevice()) {
       $("ios-modal")?.classList.remove("hidden");
     } else {
@@ -539,7 +570,7 @@ function setupPwaInstall() {
   };
 
   const copyAppUrl = async () => {
-    const url = `${window.location.origin}/app/`;
+    const url = `${resolveUniversalSiteOrigin()}/app/${state.pcMode ? "?device=pc" : "?device=iphone"}`;
     try {
       await navigator.clipboard.writeText(url);
       showToast("CIRCLE App link copied!");
@@ -553,6 +584,8 @@ function setupPwaInstall() {
   $("mobile-install-btn")?.addEventListener("click", triggerInstall);
   $("auth-install-btn")?.addEventListener("click", triggerInstall);
   $("profile-install-pc-btn")?.addEventListener("click", triggerInstall);
+  $("pc-download-shortcut-btn")?.addEventListener("click", downloadPcDesktopShortcut);
+  $("pc-native-install-btn")?.addEventListener("click", triggerNativeInstallPrompt);
   $("profile-ios-guide-btn")?.addEventListener("click", () => $("ios-modal")?.classList.remove("hidden"));
   $("ios-close-btn")?.addEventListener("click", () => $("ios-modal")?.classList.add("hidden"));
   $("ios-done-btn")?.addEventListener("click", () => $("ios-modal")?.classList.add("hidden"));
@@ -741,6 +774,7 @@ function subscribeUserData(user) {
 // 3. NAVIGATION TABS
 // ============================================================
 const TAB_TITLES = {
+  home: "CIRCLE",
   play: "CIRCLE Play",
   posts: "Posts",
   reels: "Reels",
@@ -770,7 +804,10 @@ function switchTab(tabId) {
   document.querySelectorAll(".nav-item, .bottom-nav-item").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === targetTab);
   });
-  $("mobile-page-title").textContent = TAB_TITLES[targetTab] || "CIRCLE";
+  const showBackHome = !state.pcMode && !["home", "messages", "profile", "posts"].includes(targetTab);
+  $("mobile-back-home-btn")?.classList.toggle("hidden", !showBackHome);
+  $("mobile-page-title").textContent = targetTab === "home" ? "CIRCLE" : (TAB_TITLES[targetTab] || "CIRCLE");
+  $("mobile-page-sub")?.classList.toggle("hidden", targetTab !== "home");
   if (targetTab === "reels" && !state.pcMode) {
     setTimeout(() => {
       const firstVid = document.querySelector("#reels-vertical-stage .reel-slide video");
@@ -2728,6 +2765,9 @@ function renderProfileAndSidebar() {
   $("profile-username").textContent = `@${username}`;
   $("profile-bio").textContent = p?.bio || "";
 
+  const mobileHeaderAvatar = $("mobile-header-avatar");
+  if (mobileHeaderAvatar) mobileHeaderAvatar.src = avatar;
+
   $("stat-posts").textContent = String(p?.postsCount || 0);
   $("stat-followers").textContent = String(p?.followersCount || 0);
   $("stat-following").textContent = String(p?.followingCount || 0);
@@ -2815,7 +2855,28 @@ function bindEvents() {
   document.querySelectorAll(".nav-item, .bottom-nav-item[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
-  $("mobile-tv-btn").addEventListener("click", () => switchTab("profile"));
+  $("mobile-tv-btn")?.addEventListener("click", () => switchTab("profile"));
+  $("mobile-admin-btn")?.addEventListener("click", () => switchTab("admin"));
+  $("mobile-search-btn")?.addEventListener("click", () => {
+    switchTab("play");
+    setTimeout(() => $("play-search-input")?.focus(), 80);
+  });
+  $("mobile-notif-btn")?.addEventListener("click", openNotificationsModal);
+  $("notifications-modal-close")?.addEventListener("click", () => $("notifications-modal")?.classList.add("hidden"));
+  $("notifications-modal")?.addEventListener("click", (e) => {
+    if (e.target === $("notifications-modal")) $("notifications-modal").classList.add("hidden");
+  });
+  $("mobile-back-home-btn")?.addEventListener("click", () => switchTab("home"));
+  $("home-create-reel-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    $("reel-upload-modal")?.classList.remove("hidden");
+  });
+  document.querySelectorAll("[data-home-jump]").forEach((tile) => {
+    tile.addEventListener("click", () => {
+      const targetTab = tile.dataset.homeJump;
+      if (targetTab) switchTab(targetTab);
+    });
+  });
 
   // Mobile Hub Drawer (Gaming Hub, Business, Hearts 18+, Messages, Admin)
   $("btn-mobile-hub-drawer")?.addEventListener("click", () => $("mobile-hub-modal")?.classList.remove("hidden"));
@@ -3066,6 +3127,172 @@ const sharedCtx = {
 const socialHub = createSocialHubController(sharedCtx);
 const adminDash = createAdminDashboardController(sharedCtx);
 
+// ============================================================
+// 11. ANDROID 1:1 HOME PARITY (8-THEME ENGINE, COUNTDOWN, HERO, NOTIFICATIONS)
+// ============================================================
+const CIRCLE_THEMES = {
+  LAVENDER_CRYSTAL: {
+    dark: { gradStart: "#120B22", gradMid: "#1D1336", gradEnd: "#2A194C", card: "rgba(37, 26, 66, 0.82)", card2: "rgba(49, 35, 84, 0.86)", inputBg: "rgba(15, 11, 28, 0.88)", border: "rgba(203, 178, 255, 0.28)", text: "#F2ECFF", muted: "#C9BCDF", primary: "#CBB2FF", primary2: "#A78BFA" },
+    light: { gradStart: "#F7F2FF", gradMid: "#EDE3FF", gradEnd: "#E2D4FF", card: "rgba(255, 255, 255, 0.84)", card2: "rgba(255, 255, 255, 0.94)", inputBg: "rgba(255, 255, 255, 0.96)", border: "rgba(185, 154, 245, 0.45)", text: "#1A132A", muted: "#4D4363", primary: "#6B46C1", primary2: "#8B5CF6" }
+  },
+  OCEAN_BREEZE: {
+    dark: { gradStart: "#06181F", gradMid: "#0D2833", gradEnd: "#123847", card: "rgba(17, 48, 60, 0.82)", card2: "rgba(25, 66, 82, 0.86)", inputBg: "rgba(7, 26, 33, 0.9)", border: "rgba(106, 226, 242, 0.30)", text: "#E2F7FA", muted: "#A6CDD6", primary: "#6AE2F2", primary2: "#4DD0E1" },
+    light: { gradStart: "#EEFBFC", gradMid: "#DDF5F9", gradEnd: "#C8ECF5", card: "rgba(255, 255, 255, 0.85)", card2: "rgba(255, 255, 255, 0.95)", inputBg: "rgba(255, 255, 255, 0.96)", border: "rgba(100, 200, 216, 0.45)", text: "#0A2229", muted: "#36555E", primary: "#007991", primary2: "#00A8B5" }
+  },
+  MIDNIGHT_NEON: {
+    dark: { gradStart: "#090717", gradMid: "#151036", gradEnd: "#1F124D", card: "rgba(25, 21, 61, 0.84)", card2: "rgba(36, 30, 84, 0.88)", inputBg: "rgba(10, 8, 24, 0.9)", border: "rgba(0, 240, 255, 0.30)", text: "#ECF6FF", muted: "#B5B9E3", primary: "#00F0FF", primary2: "#C084FC" },
+    light: { gradStart: "#EEF1FF", gradMid: "#E2E5FF", gradEnd: "#D6F4FF", card: "rgba(255, 255, 255, 0.85)", card2: "rgba(255, 255, 255, 0.95)", inputBg: "rgba(255, 255, 255, 0.96)", border: "rgba(129, 140, 248, 0.45)", text: "#10122A", muted: "#3E4266", primary: "#4F46E5", primary2: "#06B6D4" }
+  },
+  ROYAL_GOLD: {
+    dark: { gradStart: "#161108", gradMid: "#241B0D", gradEnd: "#332410", card: "rgba(44, 33, 17, 0.84)", card2: "rgba(59, 44, 23, 0.88)", inputBg: "rgba(23, 18, 9, 0.9)", border: "rgba(255, 213, 79, 0.32)", text: "#FFF6E0", muted: "#D9C7A3", primary: "#FFD54F", primary2: "#E6C08A" },
+    light: { gradStart: "#FFFBF0", gradMid: "#FFF3D6", gradEnd: "#FCE8BA", card: "rgba(255, 255, 255, 0.85)", card2: "rgba(255, 255, 255, 0.95)", inputBg: "rgba(255, 255, 255, 0.96)", border: "rgba(212, 175, 55, 0.45)", text: "#241B08", muted: "#594A2B", primary: "#9A6B00", primary2: "#6D4C41" }
+  },
+  FOREST_GREEN: {
+    dark: { gradStart: "#0A1911", gradMid: "#122B1E", gradEnd: "#193D2A", card: "rgba(22, 51, 36, 0.84)", card2: "rgba(32, 71, 51, 0.88)", inputBg: "rgba(11, 26, 18, 0.9)", border: "rgba(123, 227, 169, 0.30)", text: "#E3F7EC", muted: "#A7CCB7", primary: "#7BE3A9", primary2: "#66BB6A" },
+    light: { gradStart: "#F0FAF4", gradMid: "#E0F5E9", gradEnd: "#CBEBD9", card: "rgba(255, 255, 255, 0.85)", card2: "rgba(255, 255, 255, 0.95)", inputBg: "rgba(255, 255, 255, 0.96)", border: "rgba(102, 187, 106, 0.45)", text: "#0E2418", muted: "#385745", primary: "#1E7E4A", primary2: "#3D9970" }
+  },
+  SUNSET_AMBER: {
+    dark: { gradStart: "#1C0E0A", gradMid: "#2E170F", gradEnd: "#422116", card: "rgba(54, 29, 20, 0.84)", card2: "rgba(74, 39, 27, 0.88)", inputBg: "rgba(30, 15, 10, 0.9)", border: "rgba(255, 158, 128, 0.32)", text: "#FFEDE6", muted: "#E0B8AA", primary: "#FF9E80", primary2: "#FFB74D" },
+    light: { gradStart: "#FFF5EE", gradMid: "#FFE8D9", gradEnd: "#FFD8C4", card: "rgba(255, 255, 255, 0.85)", card2: "rgba(255, 255, 255, 0.95)", inputBg: "rgba(255, 255, 255, 0.96)", border: "rgba(255, 138, 101, 0.45)", text: "#2B140C", muted: "#634033", primary: "#D84315", primary2: "#EF6C00" }
+  },
+  ARCTIC_BLUE: {
+    dark: { gradStart: "#091321", gradMid: "#10223B", gradEnd: "#173154", card: "rgba(20, 39, 66, 0.84)", card2: "rgba(30, 56, 92, 0.88)", inputBg: "rgba(10, 20, 36, 0.9)", border: "rgba(144, 202, 249, 0.30)", text: "#E6F1FF", muted: "#ACC2E0", primary: "#90CAF9", primary2: "#81D4FA" },
+    light: { gradStart: "#EFF6FF", gradMid: "#DFECFF", gradEnd: "#CCE0FF", card: "rgba(255, 255, 255, 0.85)", card2: "rgba(255, 255, 255, 0.95)", inputBg: "rgba(255, 255, 255, 0.96)", border: "rgba(100, 181, 246, 0.45)", text: "#0D1D33", muted: "#3A4E6B", primary: "#1565C0", primary2: "#0288D1" }
+  },
+  ROSE_BLUSH: {
+    dark: { gradStart: "#1C0A12", gradMid: "#2E111E", gradEnd: "#42182B", card: "rgba(54, 22, 36, 0.84)", card2: "rgba(74, 30, 49, 0.88)", inputBg: "rgba(30, 11, 19, 0.9)", border: "rgba(255, 138, 181, 0.32)", text: "#FFEBF2", muted: "#E0B4C5", primary: "#FF8AB5", primary2: "#F48FB1" },
+    light: { gradStart: "#FFF2F7", gradMid: "#FFE2EC", gradEnd: "#FCD0E0", card: "rgba(255, 255, 255, 0.85)", card2: "rgba(255, 255, 255, 0.95)", inputBg: "rgba(255, 255, 255, 0.96)", border: "rgba(244, 143, 177, 0.45)", text: "#2B0E1A", muted: "#633B4B", primary: "#C2185B", primary2: "#E91E63" }
+  }
+};
+
+function applyCircleTheme(themeId, appearanceMode) {
+  const safeTheme = CIRCLE_THEMES[themeId] ? themeId : "LAVENDER_CRYSTAL";
+  const safeMode = ["device", "dark", "light"].includes(appearanceMode) ? appearanceMode : "dark";
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const resolved = safeMode === "device" ? (prefersDark ? "dark" : "light") : safeMode;
+  const pal = CIRCLE_THEMES[safeTheme][resolved];
+  const root = document.documentElement;
+  root.style.setProperty("--grad-start", pal.gradStart);
+  root.style.setProperty("--grad-mid", pal.gradMid);
+  root.style.setProperty("--grad-end", pal.gradEnd);
+  root.style.setProperty("--bg", pal.gradStart);
+  root.style.setProperty("--card", pal.card);
+  root.style.setProperty("--card-2", pal.card2);
+  root.style.setProperty("--input-bg", pal.inputBg);
+  root.style.setProperty("--border", pal.border);
+  root.style.setProperty("--text", pal.text);
+  root.style.setProperty("--muted", pal.muted);
+  root.style.setProperty("--primary", pal.primary);
+  root.style.setProperty("--primary-2", pal.primary2);
+  document.body.dataset.appearance = resolved;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", pal.gradStart);
+  document.querySelectorAll("#theme-gallery-grid .theme-swatch").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.themeId === safeTheme);
+  });
+  document.querySelectorAll("#appearance-mode-pills .pill").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.appearance === safeMode);
+  });
+}
+
+function initCircleThemeEngine() {
+  let savedTheme = "LAVENDER_CRYSTAL";
+  let savedMode = "dark";
+  try {
+    savedTheme = localStorage.getItem("circle_theme_id") || "LAVENDER_CRYSTAL";
+    savedMode = localStorage.getItem("circle_appearance_mode") || "dark";
+  } catch (_) {}
+  applyCircleTheme(savedTheme, savedMode);
+
+  $("theme-gallery-grid")?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".theme-swatch");
+    if (!btn) return;
+    savedTheme = btn.dataset.themeId || "LAVENDER_CRYSTAL";
+    try { localStorage.setItem("circle_theme_id", savedTheme); } catch (_) {}
+    applyCircleTheme(savedTheme, savedMode);
+    showToast(`Theme updated to ${btn.textContent.trim()}`);
+  });
+
+  $("appearance-mode-pills")?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".pill");
+    if (!btn) return;
+    savedMode = btn.dataset.appearance || "dark";
+    try { localStorage.setItem("circle_appearance_mode", savedMode); } catch (_) {}
+    applyCircleTheme(savedTheme, savedMode);
+  });
+
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
+      if (savedMode === "device") applyCircleTheme(savedTheme, savedMode);
+    });
+  }
+}
+
+function startNewYearCountdown() {
+  const tick = () => {
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const targetYear = curYear < 2027 ? 2027 : curYear + 1;
+    const targetDate = new Date(targetYear, 0, 1, 0, 0, 0, 0);
+    const diffSec = Math.max(0, Math.floor((targetDate.getTime() - now.getTime()) / 1000));
+    const days = Math.floor(diffSec / 86400);
+    const hours = Math.floor((diffSec % 86400) / 3600);
+    const mins = Math.floor((diffSec % 3600) / 60);
+    const secs = diffSec % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    if ($("home-countdown-target")) $("home-countdown-target").textContent = `Countdown to ${targetYear}`;
+    if ($("ny-days")) $("ny-days").textContent = pad(days);
+    if ($("ny-hours")) $("ny-hours").textContent = pad(hours);
+    if ($("ny-mins")) $("ny-mins").textContent = pad(mins);
+    if ($("ny-secs")) $("ny-secs").textContent = pad(secs);
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+
+function bindHomeHeroCarousel() {
+  const track = $("home-hero-track");
+  const dotsWrap = $("home-hero-dots");
+  if (!track || !dotsWrap) return;
+  const dots = Array.from(dotsWrap.querySelectorAll(".hero-dot"));
+  track.addEventListener("scroll", () => {
+    const width = track.clientWidth || 1;
+    const idx = Math.max(0, Math.min(dots.length - 1, Math.round(track.scrollLeft / width)));
+    dots.forEach((d, i) => d.classList.toggle("active", i === idx));
+  }, { passive: true });
+}
+
+async function openNotificationsModal() {
+  const modal = $("notifications-modal");
+  const list = $("notifications-modal-list");
+  if (!modal || !list) return;
+  modal.classList.remove("hidden");
+  clearNode(list);
+  list.appendChild(el("div", { className: "tiny muted center", text: "Loading official CIRCLE announcements…" }));
+  try {
+    const snap = await getDocs(query(collection(db, "official_broadcasts"), orderBy("createdAt", "desc"), limit(15)));
+    clearNode(list);
+    if (snap.empty) {
+      list.appendChild(el("div", { className: "empty-state", text: "You're all caught up! Official CIRCLE updates will appear here." }));
+      return;
+    }
+    snap.docs.forEach((d) => {
+      const data = d.data() || {};
+      const item = el("div", { className: "card" }, [
+        el("strong", { text: data.title || "Official CIRCLE Notice" }),
+        el("p", { className: "small muted", text: data.message || "" }),
+        el("span", { className: "tiny muted", text: formatTimeAgo(tsToMs(data.createdAt)) })
+      ]);
+      list.appendChild(item);
+    });
+  } catch (_) {
+    clearNode(list);
+    list.appendChild(el("div", { className: "empty-state", text: "You're all caught up!" }));
+  }
+}
+
+initCircleThemeEngine();
+startNewYearCountdown();
+bindHomeHeroCarousel();
 applyDeviceModeUi();
 captureIncomingReferralFromUrl();
 setupPwaInstall();
@@ -3085,6 +3312,8 @@ onAuthStateChanged(auth, (user) => {
   state.isAdmin = Boolean(user && user.emailVerified && ADMIN_EMAILS.has(String(user.email || "").toLowerCase()));
   $("nav-item-admin")?.classList.toggle("hidden", !state.isAdmin);
   $("mobile-drawer-admin-btn")?.classList.toggle("hidden", !state.isAdmin);
+  $("mobile-admin-btn")?.classList.toggle("hidden", !state.isAdmin);
+  $("home-admin-tile")?.classList.toggle("hidden", !state.isAdmin);
   $("bottom-nav-admin")?.classList.toggle("hidden", !(state.isAdmin && state.pcMode));
 
   if (!user) {
@@ -3096,6 +3325,7 @@ onAuthStateChanged(auth, (user) => {
   } else {
     $("auth-view").classList.add("hidden");
     $("app-shell").classList.remove("hidden");
+    switchTab(state.pcMode ? "play" : "home");
     renderProfileAndSidebar();
     subscribeUserData(user);
     socialHub.subscribeAll(user);
@@ -3103,7 +3333,7 @@ onAuthStateChanged(auth, (user) => {
       adminDash.subscribeAdminData();
     } else {
       adminDash.cleanup();
-      if (state.activeTab === "admin") switchTab("play");
+      if (state.activeTab === "admin") switchTab(state.pcMode ? "play" : "home");
     }
     if (state.pendingTvPairCode) {
       const code = state.pendingTvPairCode;

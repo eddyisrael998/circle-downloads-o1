@@ -34,10 +34,54 @@ function base64ToBytes(b64) {
   return out;
 }
 
-function bytesToBase64(bytes) {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin);
+function hexToBytes(hex) {
+  const clean = String(hex || "").trim();
+  if (!clean || clean.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(clean)) return null;
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function bytesToHex(bytes) {
+  let hex = "";
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, "0");
+  }
+  return hex;
+}
+
+// Android CirclePinCrypto stores 16-byte salt as 32-char lowercase hex and 32-byte hash as 64-char lowercase hex
+// inside fields named saltBase64/hashBase64. Support hex (primary, Android-compatible) plus legacy Base64 fallback.
+async function verifyPinAgainstConfig(pin, cfg) {
+  const saltRaw = String(cfg?.saltBase64 || "").trim();
+  const hashRaw = String(cfg?.hashBase64 || "").trim();
+  const iters = cfg?.iterations || DEFAULT_PBKDF2_ITERATIONS;
+
+  // 1. Primary: Android CirclePinCrypto lowercase hex format (32-char salt, 64-char hash)
+  const hexSalt = hexToBytes(saltRaw);
+  const hexHash = hexToBytes(hashRaw);
+  if (hexSalt && hexHash && hexHash.length === 32) {
+    const derived = await derivePbkdf2Sha256(pin, hexSalt, iters);
+    if (constantTimeEqual(hexHash, derived)) {
+      return { matched: true, format: "hex", saltBytes: hexSalt, hashBytes: hexHash };
+    }
+  }
+
+  // 2. Fallback: standard Base64 format (in case an earlier web session wrote Base64)
+  try {
+    const b64Salt = base64ToBytes(saltRaw);
+    const b64Hash = base64ToBytes(hashRaw);
+    if (b64Salt.length >= 8 && b64Hash.length === 32) {
+      const derived = await derivePbkdf2Sha256(pin, b64Salt, iters);
+      if (constantTimeEqual(b64Hash, derived)) {
+        return { matched: true, format: "base64", saltBytes: b64Salt, hashBytes: b64Hash };
+      }
+    }
+  } catch (_) {}
+
+  return { matched: false, format: "none", saltBytes: null, hashBytes: null };
 }
 
 function constantTimeEqual(a, b) {
@@ -207,22 +251,24 @@ export function createAdminDashboardController(ctx) {
           return;
         }
 
-        const saltBytes = base64ToBytes(cfg.saltBase64);
-        const expectedBytes = base64ToBytes(cfg.hashBase64);
-        const derived = await derivePbkdf2Sha256(pin, saltBytes, cfg.iterations || DEFAULT_PBKDF2_ITERATIONS);
+        const verifyRes = await verifyPinAgainstConfig(pin, cfg);
 
-        if (constantTimeEqual(expectedBytes, derived)) {
-          // Reset failed attempts non-blocking
-          setDoc(doc(db, "admin_vault_config", "owner"), {
+        if (verifyRes.matched) {
+          // Always normalize stored format to Android CirclePinCrypto lowercase hex & clear lockout/failures
+          const syncedSalt = verifyRes.format === "hex" ? cfg.saltBase64 : bytesToHex(verifyRes.saltBytes);
+          const syncedHash = verifyRes.format === "hex" ? cfg.hashBase64 : bytesToHex(verifyRes.hashBytes);
+          const resetCfg = {
             ownerUid: state.user.uid,
-            saltBase64: cfg.saltBase64,
-            hashBase64: cfg.hashBase64,
+            saltBase64: syncedSalt,
+            hashBase64: syncedHash,
             iterations: Number(cfg.iterations || DEFAULT_PBKDF2_ITERATIONS),
             biometricRequired: cfg.biometricRequired !== false,
             failedAttempts: 0,
             lockoutUntilMs: 0,
             updatedAt: serverTimestamp()
-          }).catch(() => {});
+          };
+          adminState.vaultConfig = { ...resetCfg, updatedAt: Date.now() };
+          setDoc(doc(db, "admin_vault_config", "owner"), resetCfg).catch(() => {});
 
           if (pinInput) pinInput.value = "";
           adminState.vaultUnlocked = true;
@@ -269,10 +315,11 @@ export function createAdminDashboardController(ctx) {
         const saltBytes = new Uint8Array(16);
         crypto.getRandomValues(saltBytes);
         const derived = await derivePbkdf2Sha256(pin, saltBytes, DEFAULT_PBKDF2_ITERATIONS);
+        // Save in lowercase hex matching Android CirclePinCrypto so Android & PC stay 100% synced
         const newConfig = {
           ownerUid: state.user.uid,
-          saltBase64: bytesToBase64(saltBytes),
-          hashBase64: bytesToBase64(derived),
+          saltBase64: bytesToHex(saltBytes),
+          hashBase64: bytesToHex(derived),
           iterations: DEFAULT_PBKDF2_ITERATIONS,
           biometricRequired: false,
           failedAttempts: 0,

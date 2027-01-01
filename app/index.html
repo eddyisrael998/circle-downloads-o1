@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CIRCLE — PC &amp; iPhone App</title>
   <meta name="description" content="CIRCLE for PC, Mac, iPhone, and iPad — CIRCLE Play, Posts, Vertical Reels, Gaming Hub, Business, Hearts 18+, Messages, Wallet, TV Link &amp; Admin." />
-  <meta name="theme-color" content="#070912" />
+  <meta name="theme-color" content="#120B22" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="CIRCLE" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="/app/manifest.webmanifest" />
-  <link rel="icon" type="image/png" href="/assets/circle-logo.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/circle-logo.png" />
+  <link rel="icon" type="image/png" href="/assets/circle-logo-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/circle-logo-192.png" />
   <link rel="stylesheet" href="/app/styles.css" />
 </head>
 <body>
@@ -104,6 +104,9 @@
         </div>
 
         <nav class="nav-list">
+          <button class="nav-item phone-only-nav" data-tab="home" type="button">
+            <span class="nav-ico">🏠</span><span>Home</span>
+          </button>
           <button class="nav-item active" data-tab="play" type="button">
             <span class="nav-ico">🎬</span><span>CIRCLE Play</span>
           </button>
@@ -150,17 +153,309 @@
 
     <!-- Main Viewport -->
     <div class="content-wrap">
-      <!-- Mobile / iPhone Top Header -->
+      <!-- Android-Matched CircleHomeTopBar (iPhone / Mobile Header) -->
       <header class="mobile-header">
         <div class="mobile-header-left">
-          <img src="/assets/circle-logo.png" alt="CIRCLE" class="brand-thumb-sm" />
-          <span class="mobile-header-title" id="mobile-page-title">CIRCLE Play</span>
+          <button id="mobile-back-home-btn" class="glass-circle-btn hidden" type="button" aria-label="Back to Home">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+          </button>
+          <img src="/assets/circle-logo-192.png" alt="CIRCLE" class="brand-thumb-home" />
+          <div class="mobile-brand-col">
+            <span class="mobile-header-title" id="mobile-page-title">CIRCLE</span>
+            <span class="mobile-header-sub" id="mobile-page-sub">Connect • Create • Play • Earn • Grow</span>
+          </div>
         </div>
         <div class="mobile-header-right">
-          <button id="mobile-install-btn" class="btn btn-gold btn-xs hidden" type="button">➕ Add App</button>
-          <button id="mobile-tv-btn" class="btn btn-ghost btn-xs" type="button">📺 TV</button>
+          <button id="mobile-install-btn" class="btn btn-gold btn-xs hidden" type="button">➕ App</button>
+          <button id="mobile-admin-btn" class="glass-circle-btn hidden" type="button" aria-label="Admin Console">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+          </button>
+          <button id="mobile-search-btn" class="glass-circle-btn" type="button" aria-label="Search CIRCLE">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          </button>
+          <button id="mobile-notif-btn" class="glass-circle-btn" type="button" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+            <span id="mobile-notif-badge" class="circle-notif-badge hidden">0</span>
+          </button>
+          <button id="mobile-tv-btn" class="home-avatar-ring-btn" type="button" aria-label="Open My Profile">
+            <img id="mobile-header-avatar" src="/assets/circle-logo-192.png" alt="Profile" />
+          </button>
         </div>
       </header>
+
+      <!-- TAB 0: 100% ANDROID-MATCHED HOME DASHBOARD (iPhone / Mobile Full Phone Layout) -->
+      <section id="tab-home" class="tab-panel phone-only-section home-android-panel">
+        <!-- 1. Live New Year Countdown Card (Exact Android CircleNewYearCountdownCard) -->
+        <div class="ny-countdown-card" id="home-countdown-card">
+          <div class="ny-countdown-head">
+            <div class="ny-countdown-title">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+              <strong id="home-countdown-target">Countdown to 2027</strong>
+            </div>
+            <span class="ny-live-pill">LIVE</span>
+          </div>
+          <div class="ny-digit-row">
+            <div class="ny-digit-tile ny-accent-gold">
+              <span id="ny-days">00</span>
+              <small>DAYS</small>
+            </div>
+            <div class="ny-digit-tile ny-accent-sky">
+              <span id="ny-hours">00</span>
+              <small>HRS</small>
+            </div>
+            <div class="ny-digit-tile ny-accent-purple">
+              <span id="ny-mins">00</span>
+              <small>MIN</small>
+            </div>
+            <div class="ny-digit-tile ny-accent-pink">
+              <span id="ny-secs">00</span>
+              <small>SEC</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Welcome Hero Swipe Carousel (Exact Android CircleWelcomeHeroBanner — 3 Slides) -->
+        <div class="android-hero-wrap">
+          <div class="android-hero-track" id="home-hero-track">
+            <article class="android-hero-slide slide-welcome">
+              <div class="android-hero-orb"></div>
+              <div class="android-hero-ring"></div>
+              <div class="android-hero-inner">
+                <div class="android-hero-copy">
+                  <h3>Welcome to CIRCLE</h3>
+                  <p>Your space for social connection, entertainment, gaming and business.</p>
+                  <button class="android-hero-cta" data-home-jump="posts" type="button">Explore Now ›</button>
+                </div>
+                <div class="android-hero-emblem">
+                  <img src="/assets/circle-logo-192.png" alt="CIRCLE" />
+                </div>
+              </div>
+            </article>
+
+            <article class="android-hero-slide slide-play">
+              <div class="android-hero-orb"></div>
+              <div class="android-hero-ring"></div>
+              <div class="android-hero-inner">
+                <div class="android-hero-copy">
+                  <h3>Unified Discovery CIRCLE Play</h3>
+                  <p>Movies, Series, Songs, Podcasts &amp; Photos in one smooth cinema &amp; media feed.</p>
+                  <button class="android-hero-cta" data-home-jump="play" type="button">Watch &amp; Listen ›</button>
+                </div>
+                <div class="android-hero-emblem">
+                  <img src="/assets/circle-logo-192.png" alt="CIRCLE Play" />
+                </div>
+              </div>
+            </article>
+
+            <article class="android-hero-slide slide-gaming">
+              <div class="android-hero-orb"></div>
+              <div class="android-hero-ring"></div>
+              <div class="android-hero-inner">
+                <div class="android-hero-copy">
+                  <h3>Play &amp; Grow Gaming &amp; Biz</h3>
+                  <p>Join football clubs, compete in tournaments, and discover trusted local shops.</p>
+                  <button class="android-hero-cta" data-home-jump="gaming" type="button">Open Gaming ›</button>
+                </div>
+                <div class="android-hero-emblem">
+                  <img src="/assets/circle-logo-192.png" alt="CIRCLE Gaming" />
+                </div>
+              </div>
+            </article>
+          </div>
+          <div class="android-hero-dots" id="home-hero-dots" aria-hidden="true">
+            <span class="hero-dot active"></span>
+            <span class="hero-dot"></span>
+            <span class="hero-dot"></span>
+          </div>
+        </div>
+
+        <!-- 3. Exact Android 2x3 Luminous Glass Photo-Backed Feature Grid -->
+        <div class="android-module-grid">
+          <button class="android-module-card mod-hearts" data-home-jump="hearts" type="button">
+            <img src="/assets/feature-hearts.jpg" alt="CIRCLE Hearts" loading="eager" />
+            <div class="android-module-scrim"></div>
+            <div class="android-module-content">
+              <div class="android-module-top">
+                <span class="android-module-icon" style="color:#FFC1F3;">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                </span>
+                <span class="android-module-arrow">›</span>
+              </div>
+              <div class="android-module-text">
+                <strong>CIRCLE Hearts</strong>
+                <span>Matches, dating &amp; appreciation</span>
+              </div>
+            </div>
+          </button>
+
+          <button class="android-module-card mod-business" data-home-jump="business" type="button">
+            <img src="/assets/feature-business.jpg" alt="Business" loading="eager" />
+            <div class="android-module-scrim"></div>
+            <div class="android-module-content">
+              <div class="android-module-top">
+                <span class="android-module-icon" style="color:#FFE7A3;">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2z"/></svg>
+                </span>
+                <span class="android-module-arrow">›</span>
+              </div>
+              <div class="android-module-text">
+                <strong>Business</strong>
+                <span>Discover, shop &amp; local services</span>
+              </div>
+            </div>
+          </button>
+
+          <button class="android-module-card mod-posts" data-home-jump="posts" type="button">
+            <img src="/assets/feature-posts.jpg" alt="Posts" loading="eager" />
+            <div class="android-module-scrim"></div>
+            <div class="android-module-content">
+              <div class="android-module-top">
+                <span class="android-module-icon" style="color:#FDE4FF;">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M22 16V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2zm-11-4l2.03 2.71L16 11l4 5H8l3-4zM2 6v14c0 1.1.9 2 2 2h14v-2H4V6H2z"/></svg>
+                </span>
+                <span class="android-module-arrow">›</span>
+              </div>
+              <div class="android-module-text">
+                <strong>Posts</strong>
+                <span>Stories, photos &amp; daily moments</span>
+              </div>
+            </div>
+          </button>
+
+          <button class="android-module-card mod-gaming" data-home-jump="gaming" type="button">
+            <img src="/assets/feature-gaming.jpg" alt="Gaming Hub" loading="eager" />
+            <div class="android-module-scrim"></div>
+            <div class="android-module-content">
+              <div class="android-module-top">
+                <span class="android-module-icon" style="color:#CFF2FF;">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+                </span>
+                <span class="android-module-arrow">›</span>
+              </div>
+              <div class="android-module-text">
+                <strong>Gaming Hub</strong>
+                <span>Games, Teams, Jerseys &amp; Clubs</span>
+              </div>
+            </div>
+          </button>
+
+          <button class="android-module-card mod-messages" data-home-jump="messages" type="button">
+            <img src="/assets/feature-messages.jpg" alt="Messages" loading="eager" />
+            <div class="android-module-scrim"></div>
+            <div class="android-module-content">
+              <div class="android-module-top">
+                <span class="android-module-icon" style="color:#DCE8FF;">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+                </span>
+                <span class="android-module-arrow">›</span>
+              </div>
+              <div class="android-module-text">
+                <strong>Messages</strong>
+                <span>Chats, voice &amp; group hangouts</span>
+              </div>
+            </div>
+          </button>
+
+          <button class="android-module-card mod-play" data-home-jump="play" type="button">
+            <img src="/assets/feature-play.jpg" alt="CIRCLE Play" loading="eager" />
+            <div class="android-module-scrim"></div>
+            <div class="android-module-content">
+              <div class="android-module-top">
+                <span class="android-module-icon" style="color:#FFD6FF;">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg>
+                </span>
+                <span class="android-module-arrow">›</span>
+              </div>
+              <div class="android-module-text">
+                <strong>CIRCLE Play</strong>
+                <span>Movies, Series, Podcasts &amp; Music</span>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <!-- 4. Full-Width Flagship CIRCLE Reels Showcase Card (Exact Android Banner + "+ Create") -->
+        <div class="android-reels-banner" role="button" tabindex="0" data-home-jump="reels">
+          <img src="/assets/feature-reels.jpg" alt="CIRCLE Reels" loading="eager" />
+          <div class="android-reels-scrim"></div>
+          <div class="android-reels-inner">
+            <div class="android-reels-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+            </div>
+            <div class="android-reels-copy">
+              <strong>CIRCLE Reels</strong>
+              <span>Full-screen short videos &amp; creator reels</span>
+            </div>
+            <button id="home-create-reel-btn" class="android-reels-create-pill" type="button">+ Create</button>
+          </div>
+        </div>
+
+        <!-- 5. Owner Admin Quick Entry Banner (Visible ONLY to verified owner) -->
+        <button id="home-admin-tile" class="android-admin-banner hidden" data-home-jump="admin" type="button">
+          <span class="android-admin-ico">🛡️</span>
+          <div class="android-reels-copy">
+            <strong>CIRCLE Admin Console</strong>
+            <span>Payouts, Universal Updates &amp; Moderation</span>
+          </div>
+          <span class="ny-live-pill">OWNER</span>
+        </button>
+
+        <!-- 6. Exact Android Quick Access Horizontal Row -->
+        <div class="android-qa-section">
+          <div class="android-qa-head">
+            <h3>Quick Access</h3>
+            <button class="android-qa-see-all" data-home-jump="profile" type="button">See All ›</button>
+          </div>
+          <div class="android-qa-row">
+            <button class="android-qa-tile qa-tournaments" data-home-jump="gaming" type="button">
+              <img src="/assets/feature-gaming.jpg" alt="" loading="lazy" />
+              <div class="android-qa-scrim"></div>
+              <div class="android-qa-inner">
+                <span class="android-qa-ico" style="color:#FFE066;">🏆</span>
+                <span>Tournaments</span>
+              </div>
+            </button>
+            <button class="android-qa-tile qa-clubs" data-home-jump="gaming" type="button">
+              <img src="/assets/feature-gaming.jpg" alt="" loading="lazy" />
+              <div class="android-qa-scrim"></div>
+              <div class="android-qa-inner">
+                <span class="android-qa-ico" style="color:#D9E6FF;">⚽</span>
+                <span>Teams &amp; Clubs</span>
+              </div>
+            </button>
+            <button class="android-qa-tile qa-ads" data-home-jump="reels" type="button">
+              <img src="/assets/feature-reels.jpg" alt="" loading="lazy" />
+              <div class="android-qa-scrim"></div>
+              <div class="android-qa-inner">
+                <span class="android-qa-ico" style="color:#FFD6F6;">📣</span>
+                <span>CIRCLE Ads</span>
+              </div>
+            </button>
+            <button class="android-qa-tile qa-business" data-home-jump="business" type="button">
+              <img src="/assets/feature-business.jpg" alt="" loading="lazy" />
+              <div class="android-qa-scrim"></div>
+              <div class="android-qa-inner">
+                <span class="android-qa-ico" style="color:#FFE8B3;">🏪</span>
+                <span>My Business</span>
+              </div>
+            </button>
+            <button class="android-qa-tile qa-financial" data-home-jump="profile" type="button">
+              <div class="android-qa-grad"></div>
+              <div class="android-qa-inner">
+                <span class="android-qa-ico" style="color:#A7F3D0;">💰</span>
+                <span>Financial</span>
+              </div>
+            </button>
+            <button class="android-qa-tile qa-settings" data-home-jump="profile" type="button">
+              <div class="android-qa-grad"></div>
+              <div class="android-qa-inner">
+                <span class="android-qa-ico" style="color:#EDE9FE;">⚙️</span>
+                <span>Settings</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
 
       <!-- TAB 1: CIRCLE PLAY -->
       <section id="tab-play" class="tab-panel active">
@@ -399,6 +694,51 @@
             </div>
           </div>
 
+          <!-- Theme Gallery (All 8 Free Android Themes + Light/Dark Mode) -->
+          <div class="card">
+            <h3>🎨 Theme Gallery (All 8 Free)</h3>
+            <p class="muted small">Exact same 8 CIRCLE themes and appearance modes as Android — saved automatically.</p>
+            <div class="appearance-mode-row" id="appearance-mode-pills">
+              <button class="pill active" data-appearance="device" type="button">Follow Device</button>
+              <button class="pill" data-appearance="dark" type="button">Dark</button>
+              <button class="pill" data-appearance="light" type="button">Light</button>
+            </div>
+            <div class="theme-gallery-grid" id="theme-gallery-grid">
+              <button class="theme-swatch active" data-theme-id="LAVENDER_CRYSTAL" type="button">
+                <span class="theme-dot" style="background:linear-gradient(135deg,#6B46C1,#CBB2FF);"></span>
+                <span>Lavender Crystal</span>
+              </button>
+              <button class="theme-swatch" data-theme-id="OCEAN_BREEZE" type="button">
+                <span class="theme-dot" style="background:linear-gradient(135deg,#007991,#6AE2F2);"></span>
+                <span>Ocean Breeze</span>
+              </button>
+              <button class="theme-swatch" data-theme-id="MIDNIGHT_NEON" type="button">
+                <span class="theme-dot" style="background:linear-gradient(135deg,#4F46E5,#00F0FF);"></span>
+                <span>Midnight Neon</span>
+              </button>
+              <button class="theme-swatch" data-theme-id="ROYAL_GOLD" type="button">
+                <span class="theme-dot" style="background:linear-gradient(135deg,#9A6B00,#FFD54F);"></span>
+                <span>Royal Gold</span>
+              </button>
+              <button class="theme-swatch" data-theme-id="FOREST_GREEN" type="button">
+                <span class="theme-dot" style="background:linear-gradient(135deg,#1E7E4A,#7BE3A9);"></span>
+                <span>Forest Green</span>
+              </button>
+              <button class="theme-swatch" data-theme-id="SUNSET_AMBER" type="button">
+                <span class="theme-dot" style="background:linear-gradient(135deg,#D84315,#FF9E80);"></span>
+                <span>Sunset Amber</span>
+              </button>
+              <button class="theme-swatch" data-theme-id="ARCTIC_BLUE" type="button">
+                <span class="theme-dot" style="background:linear-gradient(135deg,#1565C0,#90CAF9);"></span>
+                <span>Arctic Blue</span>
+              </button>
+              <button class="theme-swatch" data-theme-id="ROSE_BLUSH" type="button">
+                <span class="theme-dot" style="background:linear-gradient(135deg,#C2185B,#FF8AB5);"></span>
+                <span>Rose Blush</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Install & Update CIRCLE Everywhere -->
           <div class="card">
             <h3>📱 Install &amp; Update CIRCLE Everywhere</h3>
@@ -523,27 +863,58 @@
       </section>
     </div>
 
-    <!-- iPhone / Mobile Bottom Navigation Bar -->
+    <!-- Android-Matched Floating Glass 4-Tab Bottom Navigation Bar (CircleGlassBottomNavBar) -->
     <nav class="bottom-nav" aria-label="Mobile navigation">
-      <button class="bottom-nav-item active" data-tab="play" type="button">
-        <span>🎬</span><small>Play</small>
+      <button class="bottom-nav-item phone-only-nav active" data-tab="home" type="button">
+        <span class="bnav-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        </span>
+        <small>Home</small>
       </button>
-      <button class="bottom-nav-item phone-only-nav" data-tab="posts" type="button">
-        <span>✨</span><small>Posts</small>
+      <button class="bottom-nav-item phone-only-nav" data-tab="messages" type="button">
+        <span class="bnav-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+        </span>
+        <small>Messages</small>
       </button>
-      <button class="bottom-nav-item phone-only-nav" data-tab="reels" type="button">
-        <span>🎞️</span><small>Reels</small>
-      </button>
-      <button id="btn-mobile-hub-drawer" class="bottom-nav-item phone-only-nav" type="button">
-        <span>🧭</span><small>Hub</small>
+      <button class="bottom-nav-item pc-only-nav" data-tab="play" type="button">
+        <span class="bnav-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg>
+        </span>
+        <small>Play</small>
       </button>
       <button class="bottom-nav-item" data-tab="profile" type="button">
-        <span>👤</span><small>Profile</small>
+        <span class="bnav-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        </span>
+        <small>Profile</small>
       </button>
-      <button id="bottom-nav-admin" class="bottom-nav-item hidden" data-tab="admin" type="button">
-        <span>🛡️</span><small>Admin</small>
+      <button class="bottom-nav-item phone-only-nav" data-tab="posts" type="button">
+        <span class="bnav-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 8H6v7c0 1.1.9 2 2 2h9v-2H8V8zm12-5h-8c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 8h-8V7h8v4zM4 12H2v7c0 1.1.9 2 2 2h9v-2H4v-7z"/></svg>
+        </span>
+        <small>Posts</small>
+      </button>
+      <button id="bottom-nav-admin" class="bottom-nav-item pc-only-nav hidden" data-tab="admin" type="button">
+        <span class="bnav-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+        </span>
+        <small>Admin</small>
       </button>
     </nav>
+  </div>
+
+  <!-- NOTIFICATIONS MODAL (Matches Android Home Bell Button) -->
+  <div id="notifications-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="notifications-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="notifications-modal-title">🔔 Notifications &amp; Broadcasts</h3>
+        <button id="notifications-modal-close" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="notifications-modal-list" class="hub-stack">
+        <div class="empty-state">You're all caught up!</div>
+      </div>
+    </div>
   </div>
 
   <!-- MOBILE HUB DRAWER (Gaming, Business, Hearts 18+, Messages, Admin) -->
@@ -618,9 +989,9 @@
         <textarea id="pu-desc" class="textarea" rows="3" maxlength="800" placeholder="Click ✨ Auto Synopsis or write your synopsis…"></textarea>
 
         <div id="pu-trailer-wrap">
-          <label class="label" for="pu-trailer">Official YouTube Trailer Link or Video ID (optional, zero charges)</label>
+          <label class="label" for="pu-trailer">Official Trailer Link or Video ID (optional, zero charges)</label>
           <div class="inline-lookup-row">
-            <input id="pu-trailer" class="input" type="text" placeholder="Paste YouTube link or 11-char ID" />
+            <input id="pu-trailer" class="input" type="text" placeholder="Paste official trailer link or 11-char ID" />
             <a id="pu-find-yt-trailer" class="btn btn-ghost btn-xs" href="https://www.youtube.com/results?search_query=official+trailer" target="_blank" rel="noopener">Find Trailer ↗</a>
           </div>
         </div>
@@ -943,22 +1314,33 @@
     </div>
   </div>
 
-  <!-- PC / MAC ADD-TO-HOME-SCREEN / INSTALL APP GUIDE MODAL -->
+  <!-- PC / MAC SIMPLE ADD-TO-HOME-SCREEN / DESKTOP SHORTCUT MODAL -->
   <div id="pc-install-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pc-install-title">
     <div class="modal-card modal-sm">
       <div class="modal-header">
-        <h3 id="pc-install-title">Add CIRCLE to Your PC / Desktop</h3>
+        <h3 id="pc-install-title">Add CIRCLE to Your PC Home Screen</h3>
         <button id="pc-install-close" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
       </div>
-      <p class="small muted">Install CIRCLE on your desktop &amp; taskbar so it opens in its own app window with one click:</p>
-      <ol class="ios-steps">
-        <li><strong>Google Chrome (Windows / Mac):</strong> Click the <strong>Install icon (🖥️↓)</strong> on the right side of the address bar — or open <strong>⋮ Menu → Cast, save, and share → Install page as app</strong>.</li>
-        <li><strong>Microsoft Edge:</strong> Click the <strong>App available icon</strong> in the address bar — or open <strong>⋯ Menu → Apps → Install CIRCLE</strong>.</li>
-        <li><strong>Safari (Mac):</strong> Click <strong>File → Add to Dock…</strong> in the top menu bar.</li>
-      </ol>
+
+      <div class="pc-shortcut-box">
+        <strong>Option 1 — Instant 1-Click Desktop Shortcut (Simplest)</strong>
+        <p class="tiny muted">Downloads a tiny shortcut icon you can drop right on your PC Desktop and double-click anytime to open CIRCLE.</p>
+        <button id="pc-download-shortcut-btn" class="btn btn-gold btn-lg btn-block" type="button">
+          ⬇️ Download CIRCLE Desktop Shortcut
+        </button>
+      </div>
+
+      <div class="pc-shortcut-box">
+        <strong>Option 2 — Standalone App Window (Chrome / Edge)</strong>
+        <p class="tiny muted">Look at the right end of your browser's top address bar and click the small <strong>Install icon (🖥️↓)</strong>, then click <strong>Install</strong>.</p>
+        <button id="pc-native-install-btn" class="btn btn-primary btn-block hidden" type="button">
+          📲 Install Standalone App Now
+        </button>
+      </div>
+
       <div class="referral-actions">
         <button id="pc-copy-link-btn" class="btn btn-soft btn-sm" type="button">Copy App Link</button>
-        <button id="pc-install-done" class="btn btn-primary btn-sm" type="button">Got It</button>
+        <button id="pc-install-done" class="btn btn-ghost btn-sm" type="button">Close</button>
       </div>
     </div>
   </div>

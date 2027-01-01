@@ -1,14 +1,15 @@
 {
   "id": "/app/",
-  "name": "CIRCLE — Play, Posts & Messages",
+  "name": "CIRCLE",
   "short_name": "CIRCLE",
   "description": "CIRCLE for PC, Mac, iPhone, and iPad — CIRCLE Play cinema, uploads, Profile, Wallet, Android TV Link, and full iPhone phone experience.",
   "start_url": "/app/",
   "scope": "/app/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
-  "background_color": "#070912",
-  "theme_color": "#070912",
+  "background_color": "#120B22",
+  "theme_color": "#120B22",
   "lang": "en-KE",
   "categories": ["entertainment", "social", "video"],
   "icons": [
@@ -35,6 +36,22 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/assets/hero-showcase.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "CIRCLE Play Cinema on PC and Mac"
+    },
+    {
+      "src": "/assets/feature-play.jpg",
+      "sizes": "800x600",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "CIRCLE on iPhone"
     }
   ]
 }
