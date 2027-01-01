@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CIRCLE — PC &amp; iPhone App</title>
-  <meta name="description" content="CIRCLE for PC, Mac, iPhone, and iPad — Movies, Series, Free Videos, Music, Podcasts, Posts, Reels, and real-time Messages." />
+  <meta name="description" content="CIRCLE for PC, Mac, iPhone, and iPad — CIRCLE Play, Posts, Vertical Reels, Gaming Hub, Business, Hearts 18+, Messages, Wallet, TV Link &amp; Admin." />
   <meta name="theme-color" content="#070912" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -31,7 +31,7 @@
     </div>
   </div>
 
-  <!-- Live Universal App Update Banner (syncs automatically with public_app_release/latest & SW updates) -->
+  <!-- Live Universal App Update Banner -->
   <div id="update-banner" class="install-banner update-banner hidden" role="status" aria-live="polite">
     <div class="install-banner-left">
       <img src="/assets/circle-logo.png" alt="CIRCLE" class="install-banner-icon" />
@@ -56,7 +56,7 @@
         <span class="chip chip-violet">PC • Mac • iPhone • iPad</span>
         <h1>Welcome to CIRCLE</h1>
         <p class="muted">
-          Stream Movies, Series, Free Videos, Music &amp; Podcasts, browse Posts &amp; Reels, chat in real time, and link your Android TV — all synced with your CIRCLE account.
+          Full CIRCLE experience on PC &amp; iPhone — Stream &amp; Upload Movies, Series, Videos, Music &amp; Podcasts, Vertical Reels, Posts, Gaming Hub, Business, Hearts 18+, Messages, Wallet &amp; Android TV Link.
         </p>
       </div>
 
@@ -66,7 +66,7 @@
         </button>
         <div id="auth-error" class="alert alert-error hidden" role="alert"></div>
         <p class="tiny muted center">
-          Sign in with the same Google account you use on Android or Android TV so all your Movies, Play Premium, Chats, and Posts stay synced automatically.
+          Sign in with the same Google account you use on Android or Android TV so everything stays synced automatically.
         </p>
       </div>
 
@@ -77,7 +77,7 @@
         </div>
         <div class="mini-card">
           <strong>On iPhone / iPad</strong>
-          <span>Open in Safari → tap <em>Share ⎋</em> → <em>Add to Home Screen</em> for the native full-screen app.</span>
+          <span>Open in Safari → tap <em>Share ⎋</em> → <em>Add to Home Screen</em> for full-screen app mode.</span>
         </div>
       </div>
 
@@ -89,33 +89,47 @@
 
   <!-- MAIN AUTHENTICATED APP SHELL -->
   <div id="app-shell" class="app-shell hidden">
-    <!-- Desktop Sidebar (PC / Mac / Tablet) -->
+    <!-- Desktop Sidebar (PC / Mac / Tablet — Full Android Phone Parity) -->
     <aside class="sidebar" aria-label="Main navigation">
-      <div class="sidebar-brand">
-        <img src="/assets/circle-logo.png" alt="CIRCLE" class="brand-thumb" />
-        <div>
-          <div class="brand-title">CIRCLE</div>
-          <div id="sidebar-plan-badge" class="brand-sub">PC &amp; iOS Web</div>
+      <div>
+        <div class="sidebar-brand">
+          <img src="/assets/circle-logo.png" alt="CIRCLE" class="brand-thumb" />
+          <div>
+            <div class="brand-title">CIRCLE</div>
+            <div id="sidebar-plan-badge" class="brand-sub">PC &amp; iOS App</div>
+          </div>
         </div>
-      </div>
 
-      <nav class="nav-list">
-        <button class="nav-item active" data-tab="play" type="button">
-          <span class="nav-ico">🎬</span><span>CIRCLE Play</span>
-        </button>
-        <button class="nav-item" data-tab="posts" type="button">
-          <span class="nav-ico">✨</span><span>Posts</span>
-        </button>
-        <button class="nav-item" data-tab="reels" type="button">
-          <span class="nav-ico">🎞️</span><span>Reels</span>
-        </button>
-        <button class="nav-item" data-tab="messages" type="button">
-          <span class="nav-ico">💬</span><span>Messages</span>
-        </button>
-        <button class="nav-item" data-tab="profile" type="button">
-          <span class="nav-ico">👤</span><span>Profile &amp; TV</span>
-        </button>
-      </nav>
+        <nav class="nav-list">
+          <button class="nav-item active" data-tab="play" type="button">
+            <span class="nav-ico">🎬</span><span>CIRCLE Play</span>
+          </button>
+          <button class="nav-item" data-tab="posts" type="button">
+            <span class="nav-ico">✨</span><span>Posts</span>
+          </button>
+          <button class="nav-item" data-tab="reels" type="button">
+            <span class="nav-ico">🎞️</span><span>Reels</span>
+          </button>
+          <button class="nav-item" data-tab="gaming" type="button">
+            <span class="nav-ico">🎮</span><span>Gaming Hub</span>
+          </button>
+          <button class="nav-item" data-tab="business" type="button">
+            <span class="nav-ico">🏪</span><span>Business</span>
+          </button>
+          <button class="nav-item" data-tab="hearts" type="button">
+            <span class="nav-ico">❤️</span><span>Hearts 18+</span>
+          </button>
+          <button class="nav-item" data-tab="messages" type="button">
+            <span class="nav-ico">💬</span><span>Messages</span>
+          </button>
+          <button class="nav-item" data-tab="profile" type="button">
+            <span class="nav-ico">👤</span><span>Profile &amp; TV</span>
+          </button>
+          <button id="nav-item-admin" class="nav-item nav-item-admin hidden" data-tab="admin" type="button">
+            <span class="nav-ico">🛡️</span><span>Admin Dashboard</span>
+          </button>
+        </nav>
+      </div>
 
       <div class="sidebar-footer">
         <button id="sidebar-install-btn" class="btn btn-soft btn-block hidden" type="button">
@@ -141,7 +155,7 @@
         </div>
         <div class="mobile-header-right">
           <button id="mobile-install-btn" class="btn btn-soft btn-xs hidden" type="button">Install</button>
-          <button id="mobile-tv-btn" class="btn btn-ghost btn-xs" type="button">📺 Link TV</button>
+          <button id="mobile-tv-btn" class="btn btn-ghost btn-xs" type="button">📺 TV</button>
         </div>
       </header>
 
@@ -154,6 +168,7 @@
           </div>
           <div class="header-tools">
             <input id="play-search-input" class="input search-input" type="search" placeholder="Search movies, series, music, podcasts…" />
+            <button id="btn-open-play-upload-modal" class="btn btn-primary" type="button">＋ Upload</button>
             <button id="btn-open-premium-modal" class="btn btn-gold" type="button">★ Play Premium</button>
           </div>
         </div>
@@ -177,18 +192,25 @@
         <div class="section-header">
           <div>
             <h2>Posts</h2>
-            <p class="muted">Share updates and connect with the CIRCLE community</p>
+            <p class="muted">Share text, photos, and videos with the CIRCLE community</p>
           </div>
         </div>
 
         <form id="post-composer-form" class="card composer-card">
           <textarea id="post-composer-text" class="textarea" rows="3" maxlength="1000" placeholder="Share something with CIRCLE…"></textarea>
           <div class="composer-bar">
-            <select id="post-composer-audience" class="select">
-              <option value="PUBLIC">Public</option>
-              <option value="FOLLOWERS">Followers only</option>
-            </select>
-            <button id="post-composer-submit" class="btn btn-primary" type="submit">Post</button>
+            <div class="composer-left-tools">
+              <label class="btn btn-ghost btn-xs file-label" for="post-composer-file">📎 Photo / Video</label>
+              <input id="post-composer-file" class="hidden" type="file" accept="image/*,video/*" />
+              <span id="post-composer-file-name" class="tiny muted truncate"></span>
+            </div>
+            <div class="composer-right-tools">
+              <select id="post-composer-audience" class="select select-compact">
+                <option value="PUBLIC">Public</option>
+                <option value="FOLLOWERS">Followers only</option>
+              </select>
+              <button id="post-composer-submit" class="btn btn-primary" type="submit">Post</button>
+            </div>
           </div>
           <div id="post-composer-status" class="tiny muted"></div>
         </form>
@@ -197,31 +219,95 @@
         <div id="posts-empty" class="empty-state hidden">No posts to show yet.</div>
       </section>
 
-      <!-- TAB 3: REELS -->
-      <section id="tab-reels" class="tab-panel">
-        <div class="section-header">
+      <!-- TAB 3: VERTICAL REELS (TikTok / Shorts vertical scroll on PC & iPhone) -->
+      <section id="tab-reels" class="tab-panel tab-panel-reels">
+        <div class="section-header reels-header-bar">
           <div>
             <h2>Reels</h2>
-            <p class="muted">Short videos &amp; creator moments from CIRCLE</p>
+            <p class="muted tiny">Scroll vertically (wheel, swipe, or ↑/↓ arrows) • Videos up to 10 min</p>
+          </div>
+          <div class="header-tools">
+            <button id="btn-reels-prev" class="btn btn-ghost btn-xs" type="button" aria-label="Previous reel">↑ Prev</button>
+            <button id="btn-reels-next" class="btn btn-ghost btn-xs" type="button" aria-label="Next reel">↓ Next</button>
+            <button id="btn-open-reel-upload-modal" class="btn btn-primary btn-sm" type="button">＋ Upload Reel</button>
           </div>
         </div>
-        <div id="reels-grid" class="reels-grid"></div>
-        <div id="reels-empty" class="empty-state hidden">No reels published yet.</div>
+        <div id="reels-vertical-stage" class="reels-vertical-stage" tabindex="0" aria-label="Vertical Reels Feed"></div>
+        <div id="reels-empty" class="empty-state hidden">No reels published yet. Tap Upload Reel to post the first one!</div>
       </section>
 
-      <!-- TAB 4: MESSAGES -->
+      <!-- TAB 4: GAMING HUB -->
+      <section id="tab-gaming" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>Gaming Hub</h2>
+            <p class="muted">Friendly Matches (max 3/day per opponent), Official Tournaments, Football Clubs &amp; Free Recaps</p>
+          </div>
+        </div>
+        <div class="filter-pills" id="gaming-subtabs">
+          <button class="pill active" data-sub="matches" type="button">⚔️ Friendly Matches</button>
+          <button class="pill" data-sub="tournaments" type="button">🏆 Tournaments</button>
+          <button class="pill" data-sub="clubs" type="button">⚽ Football Clubs</button>
+          <button class="pill" data-sub="recaps" type="button">📺 Football Recaps</button>
+          <button class="pill" data-sub="leaderboard" type="button">🥇 Leaderboard</button>
+        </div>
+        <div id="gaming-content"></div>
+      </section>
+
+      <!-- TAB 5: BUSINESS MARKETPLACE -->
+      <section id="tab-business" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>CIRCLE Business</h2>
+            <p class="muted">Shops, Products, Food &amp; Catering, Services &amp; 18+ Verified House Help</p>
+          </div>
+          <div class="header-tools">
+            <button id="btn-open-biz-item-modal" class="btn btn-soft btn-sm hidden" type="button">＋ Add Product / Service</button>
+            <button id="btn-open-biz-create-modal" class="btn btn-primary btn-sm" type="button">＋ Create Business</button>
+          </div>
+        </div>
+        <div class="filter-pills" id="business-subtabs">
+          <button class="pill active" data-sub="shops" type="button">🛍️ Shops &amp; Products</button>
+          <button class="pill" data-sub="food" type="button">🍽️ Food &amp; Catering</button>
+          <button class="pill" data-sub="services" type="button">🛠️ Services</button>
+          <button class="pill" data-sub="househelp" type="button">🏠 House Help (18+)</button>
+        </div>
+        <div id="business-content"></div>
+      </section>
+
+      <!-- TAB 6: CIRCLE HEARTS (18+) -->
+      <section id="tab-hearts" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h2>CIRCLE Hearts (18+)</h2>
+            <p class="muted">Meet verified adults safely across Kenya</p>
+          </div>
+        </div>
+        <div class="filter-pills" id="hearts-subtabs">
+          <button class="pill active" data-sub="discover" type="button">💘 Discover</button>
+          <button class="pill" data-sub="matches" type="button">✨ Matches</button>
+        </div>
+        <div id="hearts-content"></div>
+      </section>
+
+      <!-- TAB 7: MESSAGES -->
       <section id="tab-messages" class="tab-panel">
         <div class="messages-layout">
           <div class="conversations-pane" id="conversations-pane">
-            <div class="pane-head">
+            <div class="pane-head pane-head-flex">
               <h3>Chats</h3>
+              <button id="btn-new-chat-toggle" class="btn btn-soft btn-xs" type="button">＋ New Chat</button>
+            </div>
+            <div id="new-chat-box" class="new-chat-box hidden">
+              <input id="new-chat-search" class="input" type="search" placeholder="Search @username or name…" />
+              <div id="new-chat-results" class="new-chat-results"></div>
             </div>
             <div id="conversations-list" class="conv-list"></div>
-            <div id="conversations-empty" class="empty-state hidden">No conversations yet. Start a chat from Android or reply here once a chat opens.</div>
+            <div id="conversations-empty" class="empty-state hidden">No conversations yet. Click + New Chat to message anyone on CIRCLE!</div>
           </div>
 
           <div class="chat-pane" id="chat-pane">
-            <div id="chat-placeholder" class="empty-state">Select a conversation to read and reply in real time.</div>
+            <div id="chat-placeholder" class="empty-state">Select a conversation or start a new chat to message in real time.</div>
             <div id="chat-active" class="chat-active hidden">
               <div class="chat-header">
                 <button id="chat-back-mobile" class="btn btn-ghost btn-xs" type="button">← Back</button>
@@ -237,7 +323,7 @@
         </div>
       </section>
 
-      <!-- TAB 5: PROFILE, LINK TV & DEVICES -->
+      <!-- TAB 8: PROFILE, WALLET, LINK TV & DEVICES -->
       <section id="tab-profile" class="tab-panel">
         <div class="profile-grid">
           <div class="card profile-hero-card">
@@ -262,6 +348,25 @@
               </div>
               <button id="profile-premium-btn" class="btn btn-gold btn-sm" type="button">Unlock KSh 150</button>
             </div>
+          </div>
+
+          <!-- Creator Wallet & Manual M-PESA Withdrawals -->
+          <div class="card">
+            <h3>💰 CIRCLE Wallet &amp; Withdrawals</h3>
+            <div class="wallet-balance-row">
+              <div>
+                <div id="wallet-available-ksh" class="wallet-big-amount">KSh 0</div>
+                <div id="wallet-reserved-ksh" class="tiny muted">Reserved: KSh 0</div>
+                <div id="wallet-lifetime-ksh" class="tiny muted">Lifetime Earned: KSh 0</div>
+              </div>
+            </div>
+            <form id="wallet-withdraw-form" class="wallet-withdraw-form">
+              <input id="wallet-withdraw-amount" class="input" type="number" min="20" max="10000" placeholder="Amount (KSh 20 – 10,000)" required />
+              <input id="wallet-withdraw-phone" class="input" type="tel" placeholder="M-PESA Phone (07XX / 01XX)" required />
+              <button id="wallet-withdraw-btn" class="btn btn-green" type="submit">Request M-PESA Withdrawal</button>
+            </form>
+            <div id="wallet-withdraw-feedback" class="alert hidden"></div>
+            <div id="wallet-withdrawals-list" class="hub-stack" style="margin-top:10px;"></div>
           </div>
 
           <!-- Link Android TV right from PC or iPhone -->
@@ -329,6 +434,83 @@
           </div>
         </div>
       </section>
+
+      <!-- TAB 9: OWNER ADMIN DASHBOARD (Verified Owner Account ONLY • Saved PIN Gate, NO Fingerprint Prompt!) -->
+      <section id="tab-admin" class="tab-panel">
+        <!-- PIN-Only Vault Lock Gate (No Fingerprint / Biometrics on PC!) -->
+        <div id="admin-pin-gate" class="admin-pin-gate">
+          <div class="card admin-pin-card">
+            <span class="chip chip-gold">🔐 OWNER ADMIN VAULT • PIN UNLOCK</span>
+            <h2 id="admin-pin-gate-title">Enter Your Saved Admin PIN</h2>
+            <p id="admin-pin-gate-desc" class="muted small">
+              PC &amp; Web uses your saved CIRCLE Admin Vault PIN directly — no fingerprint sensor required.
+            </p>
+            <form id="admin-pin-form" class="mpesa-form">
+              <div>
+                <label class="label" for="admin-pin-input">Admin PIN (4–6 digits)</label>
+                <input id="admin-pin-input" class="input code-input" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="off" placeholder="••••" required />
+              </div>
+              <div id="admin-pin-confirm-wrap" class="hidden">
+                <label class="label" for="admin-pin-confirm">Confirm New Admin PIN</label>
+                <input id="admin-pin-confirm" class="input code-input" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="off" placeholder="••••" />
+              </div>
+              <div id="admin-pin-error" class="alert alert-error hidden"></div>
+              <button id="admin-pin-submit" class="btn btn-gold btn-lg btn-block" type="submit">Unlock Admin Dashboard</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Unlocked Admin Dashboard Body -->
+        <div id="admin-unlocked-body" class="hidden">
+          <div class="section-header">
+            <div>
+              <h2>🛡️ CIRCLE Admin Dashboard</h2>
+              <p class="muted">Owner Console • Payouts, Universal Releases, Businesses, Suggestions &amp; Moderation</p>
+            </div>
+            <button id="btn-lock-admin-vault" class="btn btn-ghost btn-sm" type="button">🔒 Lock Vault</button>
+          </div>
+
+          <div class="filter-pills" id="admin-subtabs">
+            <button class="pill active" data-sub="overview" type="button">📊 Overview &amp; Payouts</button>
+            <button class="pill" data-sub="releases" type="button">🚀 Releases &amp; Broadcasts</button>
+            <button class="pill" data-sub="businesses" type="button">🏪 Businesses</button>
+            <button class="pill" data-sub="reports" type="button">📋 Suggestions &amp; Reports</button>
+          </div>
+
+          <div id="admin-content"></div>
+
+          <!-- Release Publisher & Official Broadcast Panel -->
+          <div id="admin-release-panel" class="admin-release-grid">
+            <form id="admin-rel-form" class="card hub-section-card">
+              <h3>🚀 Publish Universal App Update (All 4 Platforms)</h3>
+              <p class="tiny muted">Updates Android Phone, Android TV, PC &amp; iPhone together and updates all Referral Links automatically.</p>
+              <label class="label" for="admin-rel-version">Version Name</label>
+              <input id="admin-rel-version" class="input" type="text" placeholder="e.g. 1.2" required />
+              <label class="label" for="admin-rel-website">Universal Website / Portal URL (HTTPS)</label>
+              <input id="admin-rel-website" class="input" type="url" placeholder="https://circle-kenya-money-2026.web.app" required />
+              <label class="label" for="admin-rel-apk">Universal Android Phone &amp; TV APK URL (HTTPS)</label>
+              <input id="admin-rel-apk" class="input" type="url" placeholder="https://github.com/eddyisrael998/circle-downloads-o1/releases/latest/download/Circle.apk" required />
+              <label class="label" for="admin-rel-worker">Optional High-Speed Media Worker URL (HTTPS)</label>
+              <input id="admin-rel-worker" class="input" type="url" placeholder="https://circle-r2-media.your-subdomain.workers.dev" />
+              <label class="label" for="admin-rel-notes">What's New</label>
+              <textarea id="admin-rel-notes" class="textarea" rows="2" placeholder="Describe what changed in this update…"></textarea>
+              <div id="admin-rel-status" class="tiny muted"></div>
+              <button id="admin-rel-submit" class="btn btn-gold btn-block" type="submit">Publish Update to All Devices</button>
+            </form>
+
+            <form id="admin-bc-form" class="card hub-section-card">
+              <h3>📢 Official CIRCLE One-Way Broadcast</h3>
+              <p class="tiny muted">Send an official announcement to all CIRCLE members.</p>
+              <label class="label" for="admin-bc-title">Title</label>
+              <input id="admin-bc-title" class="input" type="text" maxlength="140" placeholder="Official CIRCLE Notice" required />
+              <label class="label" for="admin-bc-message">Message</label>
+              <textarea id="admin-bc-message" class="textarea" rows="4" maxlength="1900" placeholder="Write your announcement…" required></textarea>
+              <div id="admin-bc-status" class="tiny muted"></div>
+              <button id="admin-bc-submit" class="btn btn-primary btn-block" type="submit">Send Broadcast</button>
+            </form>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- iPhone / Mobile Bottom Navigation Bar -->
@@ -342,13 +524,258 @@
       <button class="bottom-nav-item" data-tab="reels" type="button">
         <span>🎞️</span><small>Reels</small>
       </button>
-      <button class="bottom-nav-item" data-tab="messages" type="button">
-        <span>💬</span><small>Chats</small>
+      <button id="btn-mobile-hub-drawer" class="bottom-nav-item" type="button">
+        <span>🧭</span><small>Hub</small>
       </button>
       <button class="bottom-nav-item" data-tab="profile" type="button">
         <span>👤</span><small>Profile</small>
       </button>
     </nav>
+  </div>
+
+  <!-- MOBILE HUB DRAWER (Gaming, Business, Hearts 18+, Messages, Admin) -->
+  <div id="mobile-hub-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mobile-hub-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="mobile-hub-title">CIRCLE Hub</h3>
+        <button id="mobile-hub-close" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="hub-drawer-grid">
+        <button class="btn btn-soft hub-drawer-btn" data-tab-jump="gaming" type="button">🎮 Gaming Hub</button>
+        <button class="btn btn-soft hub-drawer-btn" data-tab-jump="business" type="button">🏪 Business</button>
+        <button class="btn btn-soft hub-drawer-btn" data-tab-jump="hearts" type="button">❤️ Hearts 18+</button>
+        <button class="btn btn-soft hub-drawer-btn" data-tab-jump="messages" type="button">💬 Messages</button>
+        <button id="mobile-drawer-admin-btn" class="btn btn-gold hub-drawer-btn hidden" data-tab-jump="admin" type="button">🛡️ Admin Dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPLOAD TO CIRCLE PLAY MODAL (Movies, Series, Episodes, Casual Videos, Music, Podcasts) -->
+  <div id="play-upload-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="play-upload-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="play-upload-title">Upload to CIRCLE Play</h3>
+        <button id="play-upload-close" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="play-upload-form" class="mpesa-form">
+        <label class="label" for="pu-category">Category</label>
+        <select id="pu-category" class="select">
+          <option value="MOVIES">Movie (KSh 5 / Play Premium • Uploader name hidden)</option>
+          <option value="SERIES_CONTAINER">New Series Show (Container)</option>
+          <option value="SERIES_EPISODE">Series Episode (KSh 5 / Play Premium)</option>
+          <option value="CASUAL_VIDEOS">Casual Video (Free)</option>
+          <option value="SONGS">Music / Song (Free)</option>
+          <option value="PODCASTS">Podcast (Free)</option>
+        </select>
+
+        <div id="pu-series-parent-wrap" class="hidden">
+          <label class="label" for="pu-series-parent">Select Your Series</label>
+          <select id="pu-series-parent" class="select"></select>
+          <div class="two-col" style="margin-top:8px;">
+            <div>
+              <label class="label" for="pu-season">Season #</label>
+              <input id="pu-season" class="input" type="number" min="1" value="1" />
+            </div>
+            <div>
+              <label class="label" for="pu-episode">Episode #</label>
+              <input id="pu-episode" class="input" type="number" min="1" value="1" />
+            </div>
+          </div>
+        </div>
+
+        <label class="label" for="pu-title">Title</label>
+        <div class="inline-lookup-row">
+          <input id="pu-title" class="input" type="text" maxlength="120" placeholder="Enter Movie, Series, Video or Song title" required />
+          <button id="pu-auto-lookup-btn" class="btn btn-soft btn-sm" type="button">✨ Auto Synopsis</button>
+        </div>
+        <div id="pu-lookup-results" class="lookup-results hidden"></div>
+
+        <div class="two-col">
+          <div>
+            <label class="label" for="pu-genre">Genre</label>
+            <input id="pu-genre" class="input" type="text" maxlength="40" placeholder="Action, Drama, Afrobeats…" />
+          </div>
+          <div>
+            <label class="label" for="pu-year">Release Year</label>
+            <input id="pu-year" class="input" type="text" maxlength="4" placeholder="2026" />
+          </div>
+        </div>
+
+        <label class="label" for="pu-desc">Synopsis / Description</label>
+        <textarea id="pu-desc" class="textarea" rows="3" maxlength="800" placeholder="Auto-filled or write your synopsis…"></textarea>
+
+        <div id="pu-trailer-wrap">
+          <label class="label" for="pu-trailer">Official YouTube Trailer Link or Video ID (optional, zero charges)</label>
+          <div class="inline-lookup-row">
+            <input id="pu-trailer" class="input" type="text" placeholder="Paste YouTube link or 11-char ID" />
+            <a id="pu-find-yt-trailer" class="btn btn-ghost btn-xs" href="https://www.youtube.com/results?search_query=official+trailer" target="_blank" rel="noopener">Find Trailer ↗</a>
+          </div>
+        </div>
+
+        <label class="label" for="pu-cover">Cover / Poster Image</label>
+        <input id="pu-cover" class="input" type="file" accept="image/*" />
+        <input id="pu-cover-url-hidden" type="hidden" />
+
+        <div id="pu-media-file-wrap">
+          <label class="label" for="pu-media">Media File (Video or Audio)</label>
+          <input id="pu-media" class="input" type="file" accept="video/*,audio/*" />
+        </div>
+
+        <div id="pu-progress-wrap" class="progress-wrap hidden">
+          <div id="pu-progress-bar" class="progress-bar"></div>
+        </div>
+        <div id="pu-status" class="tiny muted"></div>
+        <button id="pu-submit" class="btn btn-primary btn-lg btn-block" type="submit">Publish to CIRCLE Play</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- UPLOAD REEL MODAL (Text, Photo, or Video up to 10 min) -->
+  <div id="reel-upload-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reel-upload-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="reel-upload-title">Upload Reel (Up to 10 Min)</h3>
+        <button id="reel-upload-close" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="reel-upload-form" class="mpesa-form">
+        <label class="label" for="ru-type">Reel Type</label>
+        <select id="ru-type" class="select">
+          <option value="VIDEO">Video Reel (up to 10 minutes)</option>
+          <option value="PHOTO">Photo Reel (1–10 photos)</option>
+          <option value="TEXT">Text Reel (Gradient Slide)</option>
+        </select>
+
+        <div id="ru-file-wrap">
+          <label class="label" for="ru-files">Choose Video or Photo(s)</label>
+          <input id="ru-files" class="input" type="file" accept="video/*" />
+        </div>
+
+        <div id="ru-text-wrap" class="hidden">
+          <label class="label" for="ru-text-content">Slide Text</label>
+          <textarea id="ru-text-content" class="textarea" rows="3" maxlength="320" placeholder="Write your bold Reel message…"></textarea>
+        </div>
+
+        <label class="label" for="ru-caption">Caption</label>
+        <input id="ru-caption" class="input" type="text" maxlength="280" placeholder="Add a caption or #hashtags…" />
+
+        <label class="label" for="ru-privacy">Privacy</label>
+        <select id="ru-privacy" class="select">
+          <option value="PUBLIC">Public (Anyone on CIRCLE)</option>
+          <option value="PRIVATE">Private (Only me)</option>
+        </select>
+
+        <div id="ru-progress-wrap" class="progress-wrap hidden">
+          <div id="ru-progress-bar" class="progress-bar"></div>
+        </div>
+        <div id="ru-status" class="tiny muted"></div>
+        <button id="ru-submit" class="btn btn-primary btn-lg btn-block" type="submit">Publish Reel</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE BUSINESS MODAL -->
+  <div id="biz-create-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="biz-create-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="biz-create-title">Create CIRCLE Business</h3>
+        <button id="biz-create-close" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="biz-create-form" class="mpesa-form">
+        <label class="label" for="biz-create-name">Business Name</label>
+        <input id="biz-create-name" class="input" type="text" minlength="2" maxlength="90" required />
+        <label class="label" for="biz-create-cat">Category</label>
+        <select id="biz-create-cat" class="select">
+          <option value="SHOP">Shop / Retail</option>
+          <option value="FOOD_CATERING">Food &amp; Catering</option>
+          <option value="SERVICES">Professional Services</option>
+        </select>
+        <label class="label" for="biz-create-loc">Location / Town</label>
+        <input id="biz-create-loc" class="input" type="text" maxlength="80" placeholder="Nairobi, Kisumu, Mombasa…" required />
+        <label class="label" for="biz-create-desc">About Your Business</label>
+        <textarea id="biz-create-desc" class="textarea" rows="3" maxlength="500"></textarea>
+        <label class="label" for="biz-create-logo">Business Logo / Photo (optional)</label>
+        <input id="biz-create-logo" class="input" type="file" accept="image/*" />
+        <div id="biz-create-status" class="tiny muted"></div>
+        <button id="biz-create-submit" class="btn btn-primary btn-block" type="submit">Publish Business</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADD BUSINESS PRODUCT / SERVICE / FOOD MODAL -->
+  <div id="biz-item-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="biz-item-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="biz-item-title">Add Listing to Your Business</h3>
+        <button id="biz-item-close" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="biz-item-form" class="mpesa-form">
+        <label class="label" for="biz-item-business">Your Business</label>
+        <select id="biz-item-business" class="select" required></select>
+        <label class="label" for="biz-item-kind">Listing Type</label>
+        <select id="biz-item-kind" class="select">
+          <option value="PRODUCT">Shop Product</option>
+          <option value="FOOD">Food / Menu Item</option>
+          <option value="SERVICE">Service</option>
+        </select>
+        <label class="label" for="biz-item-name">Title</label>
+        <input id="biz-item-name" class="input" type="text" minlength="2" maxlength="100" required />
+        <label class="label" for="biz-item-price">Price (KSh)</label>
+        <input id="biz-item-price" class="input" type="number" min="1" value="500" required />
+        <label class="label" for="biz-item-desc">Description</label>
+        <textarea id="biz-item-desc" class="textarea" rows="2" maxlength="400"></textarea>
+        <label class="label" for="biz-item-photo">Photo (optional)</label>
+        <input id="biz-item-photo" class="input" type="file" accept="image/*" />
+        <div id="biz-item-status" class="tiny muted"></div>
+        <button id="biz-item-submit" class="btn btn-primary btn-block" type="submit">Publish Listing</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- WATCH PARTY MODAL (PC & iPhone ONLY — Simple Cam/Mic/Sync, NO Reactions!) -->
+  <div id="watch-party-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wp-title">
+    <div class="modal-card modal-player">
+      <div class="modal-header">
+        <div>
+          <h3 id="wp-title">Watch Party</h3>
+          <div id="wp-status" class="tiny muted">Synced Watch Room</div>
+        </div>
+        <div class="modal-header-actions">
+          <button id="wp-toggle-cam" class="btn btn-ghost btn-xs" type="button">📷 Camera On</button>
+          <button id="wp-flip-cam" class="btn btn-ghost btn-xs hidden" type="button">🔄 Flip Cam</button>
+          <button id="wp-toggle-mic" class="btn btn-ghost btn-xs" type="button">🎤 Mic On</button>
+          <button id="wp-sync-now" class="btn btn-gold btn-xs" type="button">🔄 Sync Now</button>
+          <button id="wp-close-btn" class="btn btn-ghost btn-xs" type="button" aria-label="Close Watch Party">✕</button>
+        </div>
+      </div>
+
+      <div class="wp-room-bar">
+        <span id="wp-room-code-label" class="tiny muted"></span>
+        <form id="wp-join-room-form" class="inline-lookup-row">
+          <input id="wp-join-room-id" class="input input-xs" type="text" placeholder="Join Room ID…" />
+          <button class="btn btn-soft btn-xs" type="submit">Join Room</button>
+        </form>
+      </div>
+
+      <div class="wp-layout">
+        <div class="wp-video-stage">
+          <video id="wp-video" class="player-video" controls playsinline webkit-playsinline></video>
+          <video id="wp-local-video" class="wp-local-pip hidden" autoplay muted playsinline></video>
+          <div id="wp-transport-bar" class="player-transport-bar wp-transport-bar">
+            <button id="wp-rewind-10" class="btn btn-ghost btn-xs transport-btn" type="button" aria-label="Rewind 10 seconds">⏪ -10s</button>
+            <button id="wp-play-pause" class="btn btn-primary btn-xs transport-btn" type="button" aria-label="Play or Pause">⏯ Play / Pause</button>
+            <button id="wp-forward-10" class="btn btn-ghost btn-xs transport-btn" type="button" aria-label="Forward 10 seconds">+10s ⏩</button>
+            <button id="wp-forward-30" class="btn btn-ghost btn-xs transport-btn" type="button" aria-label="Forward 30 seconds">+30s ⏩</button>
+          </div>
+        </div>
+        <div class="wp-chat-pane">
+          <div id="wp-chat-messages" class="comments-list"></div>
+          <form id="wp-chat-form" class="chat-composer">
+            <input id="wp-chat-input" class="input" type="text" maxlength="380" placeholder="Chat with viewers…" autocomplete="off" />
+            <button class="btn btn-primary btn-sm" type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- CINEMA MEDIA PLAYER & SERIES EPISODES MODAL -->
@@ -361,6 +788,7 @@
         </div>
         <div class="modal-header-actions">
           <span id="player-preview-pill" class="chip chip-gold hidden">Free Preview • 3:00 left</span>
+          <button id="player-watch-party-btn" class="btn btn-soft btn-xs hidden" type="button">👥 Watch Party</button>
           <button id="player-trailer-btn" class="btn btn-red btn-xs hidden" type="button">▶ Official Trailer</button>
           <a id="player-download-btn" class="btn btn-soft btn-xs hidden" download target="_blank" rel="noopener">⬇ Download</a>
           <button id="player-unlock-btn" class="btn btn-primary btn-xs hidden" type="button">Unlock via M-PESA</button>
@@ -375,11 +803,23 @@
           <div id="player-audio-title" class="strong"></div>
           <audio id="player-audio" class="player-audio" controls preload="metadata"></audio>
         </div>
+        <div id="player-seek-toast" class="player-seek-toast hidden" aria-live="polite"></div>
         <div id="player-lock-overlay" class="player-lock-overlay hidden">
           <h4>3-Minute Free Preview Ended</h4>
           <p class="muted">Unlock this title with M-PESA (KSh 5) or get 30 days unlimited Play Premium (KSh 150).</p>
           <button id="player-lock-unlock-cta" class="btn btn-primary" type="button">Unlock with M-PESA Now</button>
         </div>
+      </div>
+
+      <div id="player-transport-bar" class="player-transport-bar hidden" role="toolbar" aria-label="Playback controls">
+        <button id="player-prev-ep-btn" class="btn btn-ghost btn-xs transport-btn hidden" type="button" aria-label="Previous Episode">⏮ Prev Ep</button>
+        <button id="player-rewind-10-btn" class="btn btn-soft btn-xs transport-btn" type="button" title="Rewind 10s (Left Arrow / J)" aria-label="Rewind 10 seconds">⏪ -10s</button>
+        <button id="player-play-pause-btn" class="btn btn-primary btn-xs transport-btn" type="button" title="Play / Pause (Space / K)" aria-label="Play or Pause">⏸ Pause</button>
+        <button id="player-forward-10-btn" class="btn btn-soft btn-xs transport-btn" type="button" title="Forward 10s (Right Arrow / L)" aria-label="Forward 10 seconds">+10s ⏩</button>
+        <button id="player-forward-30-btn" class="btn btn-ghost btn-xs transport-btn" type="button" title="Forward 30s (Shift + Right Arrow)" aria-label="Forward 30 seconds">+30s ⏩</button>
+        <button id="player-next-ep-btn" class="btn btn-gold btn-xs transport-btn hidden" type="button" aria-label="Next Episode">Next Ep ⏭</button>
+        <button id="player-speed-btn" class="btn btn-ghost btn-xs transport-btn" type="button" title="Change playback speed" aria-label="Playback speed">1x</button>
+        <button id="player-fullscreen-btn" class="btn btn-ghost btn-xs transport-btn" type="button" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶ Fullscreen</button>
       </div>
 
       <div id="player-description" class="player-desc muted small"></div>
@@ -390,7 +830,7 @@
     </div>
   </div>
 
-  <!-- M-PESA UNLOCK MODAL (PC & iPhone live Daraja STK Push) -->
+  <!-- M-PESA UNLOCK MODAL -->
   <div id="mpesa-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mpesa-modal-title">
     <div class="modal-card modal-sm">
       <div class="modal-header">
@@ -419,7 +859,7 @@
     </div>
   </div>
 
-  <!-- POST COMMENTS MODAL -->
+  <!-- POST & REEL COMMENTS MODAL -->
   <div id="comments-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="comments-modal-title">
     <div class="modal-card modal-sm">
       <div class="modal-header">
@@ -428,13 +868,13 @@
       </div>
       <div id="comments-list" class="comments-list"></div>
       <form id="comments-form" class="chat-composer">
-        <input id="comments-input" class="input" type="text" maxlength="600" placeholder="Write a comment…" autocomplete="off" />
+        <input id="comments-input" class="input" type="text" maxlength="500" placeholder="Write a comment…" autocomplete="off" />
         <button class="btn btn-primary" type="submit">Post</button>
       </form>
     </div>
   </div>
 
-  <!-- OFFICIAL TRAILER MODAL (Zero R2 Bandwidth — Embedded YouTube Player) -->
+  <!-- OFFICIAL TRAILER & FOOTBALL RECAP MODAL -->
   <div id="trailer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="trailer-modal-title">
     <div class="modal-card modal-player">
       <div class="modal-header">
