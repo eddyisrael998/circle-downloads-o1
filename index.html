@@ -470,6 +470,14 @@
       box-shadow: 0 10px 24px rgba(16, 185, 129, 0.32);
     }
 
+    .btn-pc-install {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #1c1000;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(251, 191, 36, 0.32);
+    }
+
     .device-sub-link {
       font-size: 12px;
       font-weight: 700;
@@ -944,11 +952,15 @@
             Clean desktop cinema for CIRCLE Play Movies &amp; Series (KSh 5) with -10s/+10s/+30s forward controls, fast Movie/Series Upload &amp; Auto-Synopsis, Profile &amp; TV Link.
           </p>
           <div class="device-card-actions">
+            <button id="pcInstallBtn" class="device-btn btn-pc-install" type="button">
+              <span>&#8681;</span>
+              <span id="pcInstallBtnLabel">Install CIRCLE App on PC / Mac</span>
+            </button>
             <a id="pcAppBtn" class="device-btn btn-pc" href="/app/?device=pc" rel="noopener noreferrer">
               <span>&#9654;</span>
               <span>Open CIRCLE for PC / Mac</span>
             </a>
-            <a class="device-sub-link" href="#install-pc">Add CIRCLE to PC Desktop &darr;</a>
+            <a class="device-sub-link" href="#install-pc">How to pin CIRCLE App on Windows &amp; Mac &darr;</a>
           </div>
         </article>
       </div>
@@ -1139,19 +1151,19 @@
 
         <!-- PC & Mac Guide -->
         <div class="install-panel" id="install-pc">
-          <h3>💻 PC &amp; Mac Directions (Desktop App)</h3>
+          <h3>💻 PC &amp; Laptop Directions (Install as a Real Desktop App)</h3>
           <div class="steps">
             <div class="step">
               <div class="step-num">1</div>
-              <p><strong>Click "Open CIRCLE for PC / Mac" above</strong>Opens CIRCLE Play Cinema, Uploads &amp; Auto-Synopsis, Profile &amp; TV Link right in Chrome, Edge, or Safari.</p>
+              <p><strong>Open in Google Chrome or Microsoft Edge</strong>Click the gold <strong>Install CIRCLE App on PC / Mac</strong> button above and click <strong>Install</strong> in the popup — CIRCLE installs as a real standalone Desktop App on your Home Screen &amp; Taskbar (never a text file).</p>
             </div>
             <div class="step">
               <div class="step-num">2</div>
-              <p><strong>Add CIRCLE to Your Desktop / Home Screen</strong>Click the <strong>📲 Add to Home Screen / Install App</strong> button inside CIRCLE (or click the Install icon in Chrome/Edge's address bar).</p>
+              <p><strong>Address Bar Install Icon (1 Click)</strong>Inside CIRCLE, click the small <strong>Install App icon (🖥️↓)</strong> at the right end of your Chrome or Edge address bar, then click <strong>Install</strong>.</p>
             </div>
             <div class="step">
               <div class="step-num">3</div>
-              <p><strong>Sign In with Google</strong>Stream Movies &amp; Series (KSh 5) with -10s/+10s/+30s forward buttons, keyboard shortcuts, and fast desktop uploads.</p>
+              <p><strong>Or Use Browser Menu</strong>In Chrome: click <strong>⋮</strong> (top right) &rarr; <strong>Cast, save, and share</strong> &rarr; <strong>Install page as app</strong> &rarr; <strong>Install</strong>. In Edge: click <strong>…</strong> &rarr; <strong>Apps</strong> &rarr; <strong>Install this site as an app</strong>.</p>
             </div>
           </div>
         </div>
@@ -1434,8 +1446,46 @@
         }
       }
 
+      function setupPcDesktopInstall() {
+        let deferredPrompt = null;
+        const installBtn = document.getElementById("pcInstallBtn");
+        const installLabel = document.getElementById("pcInstallBtnLabel");
+
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.register("/sw.js").catch(function () {});
+        }
+
+        window.addEventListener("beforeinstallprompt", function (e) {
+          e.preventDefault();
+          deferredPrompt = e;
+          if (installLabel) installLabel.textContent = "Install CIRCLE App on PC / Mac Now";
+        });
+
+        window.addEventListener("appinstalled", function () {
+          deferredPrompt = null;
+          if (installLabel) installLabel.textContent = "CIRCLE Installed as Desktop App ✓";
+        });
+
+        if (installBtn) {
+          installBtn.addEventListener("click", async function () {
+            if (deferredPrompt) {
+              deferredPrompt.prompt();
+              const choice = await deferredPrompt.userChoice.catch(function () { return null; });
+              deferredPrompt = null;
+              if (choice && choice.outcome === "accepted") {
+                if (installLabel) installLabel.textContent = "CIRCLE Installed as Desktop App ✓";
+                return;
+              }
+            }
+            // Open CIRCLE PC directly with the native Chrome/Edge standalone install guide (never download a .url Notepad file)
+            window.location.href = resolveBaseWebAppUrl() + "?device=pc&install=1";
+          });
+        }
+      }
+
       highlightVisitorDeviceCard();
       initReferralBanner();
+      setupPcDesktopInstall();
       loadReleaseMetadata();
     })();
   </script>

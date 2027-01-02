@@ -62,16 +62,25 @@ googleProvider.setCustomParameters({ prompt: "select_account" });
 
 const APP_WEB_DEFAULT_VERSION = "1.0";
 const UNIVERSAL_FALLBACK_ORIGIN = "https://circle-kenya-money-2026.web.app";
+const MAX_CONCURRENT_DOWNLOADS = 10;
+const MIN_VISIBLE_STREAK_DAYS = 3;
+const STREAK_INACTIVITY_EXPIRY_MS = 24 * 60 * 60 * 1000;
+const ONLINE_ACTIVE_WINDOW_MS = 2 * 60 * 1000;
 
 // Global App State
 const state = {
   user: null,
   profile: null,
+  allProfiles: [],
+  followingIds: new Set(),
+  onlineUserIds: new Set(),
+  presenceTimer: null,
   isAdmin: false,
   pcMode: false,
   activeTab: "play",
   playCategory: "ALL",
   playSearch: "",
+  playCreatorFilterId: "",
   mediaItems: [],
   entitlements: [],
   playPremium: null,
@@ -83,6 +92,13 @@ const state = {
   pendingPlayMediaId: "",
   swRegistration: null,
   swUpdateReady: false,
+  activeDownloads: new Set(),
+  viewingProfileUid: "",
+  viewingProfileData: null,
+  viewingProfileTab: "posts",
+  viewingProfilePosts: [],
+  viewingProfileReels: [],
+  viewingProfileUnsubs: [],
   postsPublic: [],
   postsMine: [],
   posts: [],
@@ -357,9 +373,11 @@ async function performWebAppUpdate() {
   try {
     showToast("Updating CIRCLE to the latest version…");
     const liveVer = normalizeVersionStr(state.publicRelease?.versionName || "");
+    const relUpdatedMs = tsToMs(state.publicRelease?.updatedAt) || Date.now();
     if (liveVer) {
       localStorage.setItem("circle_web_ack_version", liveVer);
     }
+    localStorage.setItem("circle_web_ack_ts_ms", String(Math.max(Date.now(), relUpdatedMs)));
     if ("caches" in window) {
       const keys = await caches.keys();
       await Promise.all(keys.map((k) => caches.delete(k)));
@@ -374,21 +392,39 @@ async function performWebAppUpdate() {
   window.location.reload();
 }
 
-function refreshUniversalUpdateUi() {
+function hasPendingWebUpdate() {
   const rel = state.publicRelease;
   const liveVer = normalizeVersionStr(rel?.versionName || "") || APP_WEB_DEFAULT_VERSION;
-  const ackVer = normalizeVersionStr(localStorage.getItem("circle_web_ack_version") || "") || APP_WEB_DEFAULT_VERSION;
+  const relUpdatedMs = tsToMs(rel?.updatedAt);
+
+  // On first visit (or fresh reload without ack), treat the currently loaded bundle as up to date
   if (!localStorage.getItem("circle_web_ack_version") && liveVer) {
     localStorage.setItem("circle_web_ack_version", liveVer);
   }
-  const hasNewRelease = compareVersions(liveVer, ackVer) > 0;
-  const updateReady = state.swUpdateReady || hasNewRelease;
+  if (!localStorage.getItem("circle_web_ack_ts_ms")) {
+    localStorage.setItem("circle_web_ack_ts_ms", String(Math.max(Date.now(), relUpdatedMs)));
+  }
+
+  const ackVer = normalizeVersionStr(localStorage.getItem("circle_web_ack_version") || "") || liveVer;
+  const ackTsMs = Number(localStorage.getItem("circle_web_ack_ts_ms") || 0);
+  const publishedAfterAck = relUpdatedMs > 0 && relUpdatedMs > (ackTsMs + 60_000);
+  const hasNewRelease = publishedAfterAck && compareVersions(liveVer, ackVer) > 0;
+  return {
+    liveVer,
+    ackVer,
+    updateReady: Boolean(state.swUpdateReady || hasNewRelease)
+  };
+}
+
+function refreshUniversalUpdateUi() {
+  const rel = state.publicRelease;
+  const { liveVer, ackVer, updateReady } = hasPendingWebUpdate();
 
   const versionEl = $("profile-app-version");
   if (versionEl) {
     versionEl.textContent = updateReady
       ? `Update v${liveVer} available (current v${ackVer}) • Universal sync`
-      : `Up to date (v${liveVer}) • Universal Phone, TV, PC & iPhone`;
+      : `Your app is up to date (v${liveVer}) • Phone, TV, PC & iPhone`;
   }
   const portalLink = $("profile-universal-portal-link");
   if (portalLink) {
@@ -452,14 +488,12 @@ function setupPwaInstall() {
     if (state.swRegistration) {
       await state.swRegistration.update().catch(() => {});
     }
-    const rel = state.publicRelease;
-    const liveVer = normalizeVersionStr(rel?.versionName || "") || APP_WEB_DEFAULT_VERSION;
-    const ackVer = normalizeVersionStr(localStorage.getItem("circle_web_ack_version") || "") || APP_WEB_DEFAULT_VERSION;
-    if (state.swUpdateReady || compareVersions(liveVer, ackVer) > 0) {
+    const { liveVer, updateReady } = hasPendingWebUpdate();
+    if (updateReady) {
       performWebAppUpdate();
     } else {
-      showToast(`CIRCLE is up to date (v${liveVer}). Refreshing latest cache…`);
-      performWebAppUpdate();
+      refreshUniversalUpdateUi();
+      showToast(`Your app is up to date (v${liveVer}).`);
     }
   });
 
@@ -492,16 +526,16 @@ function setupPwaInstall() {
         $("install-banner").classList.remove("hidden");
       }
     } else {
-      $("sidebar-install-btn").textContent = hasNativePrompt ? "📲 Install CIRCLE App" : "📲 Add to PC Desktop";
-      $("mobile-install-btn").textContent = hasNativePrompt ? "📲 Install" : "➕ Add App";
-      $("auth-install-btn").textContent = hasNativePrompt ? "📲 Install CIRCLE Desktop App" : "📲 Add CIRCLE to PC Desktop";
+      $("sidebar-install-btn").textContent = "📲 Install CIRCLE App";
+      $("mobile-install-btn").textContent = "📲 Install";
+      $("auth-install-btn").textContent = "📲 Install CIRCLE Desktop App";
       $("pc-native-install-btn")?.classList.toggle("hidden", !hasNativePrompt);
       if (!sessionStorage.getItem("circle_install_dismissed")) {
-        $("install-banner-title").textContent = "Add CIRCLE to Your PC Desktop";
+        $("install-banner-title").textContent = "Install CIRCLE Desktop App";
         $("install-banner-desc").textContent = hasNativePrompt
-          ? "Click Install to add CIRCLE directly to your PC desktop & taskbar."
-          : "Click Add to Desktop to save a 1-click CIRCLE shortcut right on your PC.";
-        $("install-banner-cta").textContent = hasNativePrompt ? "Install App" : "Add to Desktop";
+          ? "Click Install to add CIRCLE directly to your PC Desktop, Start Menu & Taskbar."
+          : "Open in Chrome or Edge and click the Install icon (🖥️↓) in the address bar.";
+        $("install-banner-cta").textContent = hasNativePrompt ? "Install App" : "How to Install";
         $("install-banner").classList.remove("hidden");
       }
     }
@@ -520,7 +554,7 @@ function setupPwaInstall() {
     state.deferredInstallPrompt = null;
     hideAllInstallPrompts();
     $("pc-install-modal")?.classList.add("hidden");
-    showToast("CIRCLE added to your Home Screen!");
+    showToast("CIRCLE installed on your Desktop & Home Screen!");
   });
 
   const triggerNativeInstallPrompt = async () => {
@@ -530,34 +564,11 @@ function setupPwaInstall() {
     if (choice && choice.outcome === "accepted") {
       hideAllInstallPrompts();
       $("pc-install-modal")?.classList.add("hidden");
-      showToast("CIRCLE installed on your PC!");
+      showToast("CIRCLE installed as a desktop app!");
     }
     state.deferredInstallPrompt = null;
     $("pc-native-install-btn")?.classList.add("hidden");
     return true;
-  };
-
-  const downloadPcDesktopShortcut = () => {
-    const targetUrl = `${resolveUniversalSiteOrigin()}/app/?device=pc`;
-    const isMac = /Mac|Macintosh/i.test(navigator.platform || navigator.userAgent || "") && !isIosDevice();
-    let filename = "CIRCLE.url";
-    let content = `[InternetShortcut]\r\nURL=${targetUrl}\r\n`;
-    let mime = "application/internet-shortcut";
-    if (isMac) {
-      filename = "CIRCLE.webloc";
-      content = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>URL</key><string>${targetUrl}</string></dict></plist>\n`;
-      mime = "application/xml";
-    }
-    const blob = new Blob([content], { type: mime });
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = blobUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
-    showToast(`Downloaded ${filename}! Drag it to your Desktop and double-click to open CIRCLE.`);
   };
 
   const triggerInstall = async () => {
@@ -568,6 +579,16 @@ function setupPwaInstall() {
       $("pc-install-modal")?.classList.remove("hidden");
     }
   };
+
+  // If opened from the Download Portal's "Install on Laptop" button (?install=1), trigger native install or open guide
+  try {
+    const p = new URLSearchParams(window.location.search || "");
+    if (p.get("install") === "1" && !isStandaloneMode() && !isIosDevice()) {
+      setTimeout(() => {
+        if (!isStandaloneMode()) $("pc-install-modal")?.classList.remove("hidden");
+      }, 650);
+    }
+  } catch (_) {}
 
   const copyAppUrl = async () => {
     const url = `${resolveUniversalSiteOrigin()}/app/${state.pcMode ? "?device=pc" : "?device=iphone"}`;
@@ -584,7 +605,6 @@ function setupPwaInstall() {
   $("mobile-install-btn")?.addEventListener("click", triggerInstall);
   $("auth-install-btn")?.addEventListener("click", triggerInstall);
   $("profile-install-pc-btn")?.addEventListener("click", triggerInstall);
-  $("pc-download-shortcut-btn")?.addEventListener("click", downloadPcDesktopShortcut);
   $("pc-native-install-btn")?.addEventListener("click", triggerNativeInstallPrompt);
   $("profile-ios-guide-btn")?.addEventListener("click", () => $("ios-modal")?.classList.remove("hidden"));
   $("ios-close-btn")?.addEventListener("click", () => $("ios-modal")?.classList.add("hidden"));
@@ -647,6 +667,7 @@ function clearSubscriptions() {
 
 function subscribeUserData(user) {
   clearSubscriptions();
+  if (state.presenceTimer) { clearInterval(state.presenceTimer); state.presenceTimer = null; }
   const uid = user.uid;
 
   // 1. Public profile
@@ -657,7 +678,59 @@ function subscribeUserData(user) {
     }, () => {})
   );
 
-  // 1b. User's referral code for universal all-devices invite sharing (matches firestore.rules `referral_codes`)
+  // 1a. Live Member Directory (no privateAccount filter so newly joined members appear instantly in search!)
+  state.unsubs.push(
+    onSnapshot(collection(db, "publicProfiles"), (snap) => {
+      const list = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => tsToMs(b.updatedAt || b.createdAt) - tsToMs(a.updatedAt || a.createdAt));
+      state.allProfiles = list;
+      socialHub.renderWatchOnlineInvites();
+      renderPlayCatalog();
+    }, () => {})
+  );
+
+  // 1b. Subscribed / Followed Creators (syncs with Android UserRepository users/{uid}/following)
+  state.unsubs.push(
+    onSnapshot(collection(db, "users", uid, "following"), (snap) => {
+      state.followingIds = new Set(snap.docs.map((d) => d.id));
+      renderPlayCatalog();
+      refreshPlayerCreatorBar();
+      refreshOpenUserProfileActions();
+    }, () => {})
+  );
+
+  // 1c. Real-Time Online Presence (for Watch Party online invites & profile green dot)
+  const writeOwnPresence = () => {
+    setDoc(doc(db, "presence", uid), {
+      userId: uid,
+      online: true,
+      lastSeenAtMs: Date.now(),
+      updatedAt: serverTimestamp()
+    }, { merge: true }).catch(() => {});
+  };
+  writeOwnPresence();
+  state.presenceTimer = setInterval(writeOwnPresence, 45_000);
+  state.unsubs.push(
+    onSnapshot(collection(db, "presence"), (snap) => {
+      const now = Date.now();
+      const online = new Set();
+      snap.docs.forEach((d) => {
+        const data = d.data() || {};
+        const lastMs = Number(data.lastSeenAtMs || tsToMs(data.updatedAt) || 0);
+        if (data.online !== false && lastMs > 0 && (now - lastMs) <= ONLINE_ACTIVE_WINDOW_MS) {
+          online.add(data.userId || d.id);
+        }
+      });
+      state.onlineUserIds = online;
+      socialHub.renderWatchOnlineInvites();
+      if (state.viewingProfileUid) {
+        $("up-online-dot")?.classList.toggle("hidden", !state.onlineUserIds.has(state.viewingProfileUid));
+      }
+    }, () => {})
+  );
+
+  // 1d. User's referral code for universal all-devices invite sharing (matches firestore.rules `referral_codes`)
   state.unsubs.push(
     onSnapshot(query(collection(db, "referral_codes"), where("ownerId", "==", uid), limit(1)), (snap) => {
       state.myReferralCode = snap.empty ? "" : snap.docs[0].id;
@@ -835,6 +908,7 @@ function getVisiblePlayCatalog() {
       (Array.isArray(item.privateViewerIds) && item.privateViewerIds.includes(uid));
     if (!canSee) return false;
     if (state.playCategory !== "ALL" && cat !== state.playCategory) return false;
+    if (state.playCreatorFilterId && !isMovieOrSeries(item) && item.creatorId !== state.playCreatorFilterId) return false;
     if (q) {
       const creatorSearch = isMovieOrSeries(item) ? "" : (item.creatorName || "");
       const hay = `${item.title || ""} ${creatorSearch} ${item.genre || ""} ${item.description || ""}`.toLowerCase();
@@ -844,13 +918,85 @@ function getVisiblePlayCatalog() {
   });
 }
 
+async function toggleCreatorSubscribe(creatorId, creatorName = "Creator") {
+  if (!state.user || !creatorId || creatorId === state.user.uid) return;
+  const uid = state.user.uid;
+  const currentlyFollowing = state.followingIds.has(creatorId);
+  try {
+    const followRef = doc(db, "users", uid, "following", creatorId);
+    if (currentlyFollowing) {
+      await deleteDoc(followRef);
+      await updateDoc(doc(db, "publicProfiles", creatorId), {
+        followersCount: increment(-1),
+        updatedAt: serverTimestamp()
+      }).catch(() => {});
+      await updateDoc(doc(db, "publicProfiles", uid), {
+        followingCount: increment(-1),
+        updatedAt: serverTimestamp()
+      }).catch(() => {});
+      showToast(`Unsubscribed from ${creatorName}`);
+    } else {
+      await setDoc(followRef, {
+        targetUserId: creatorId,
+        createdAt: serverTimestamp()
+      });
+      await updateDoc(doc(db, "publicProfiles", creatorId), {
+        followersCount: increment(1),
+        updatedAt: serverTimestamp()
+      }).catch(() => {});
+      await updateDoc(doc(db, "publicProfiles", uid), {
+        followingCount: increment(1),
+        updatedAt: serverTimestamp()
+      }).catch(() => {});
+      showToast(`Subscribed to ${creatorName}!`);
+    }
+  } catch (err) {
+    showToast(err?.message || "Could not update subscription.");
+  }
+}
+
 function renderPlayCatalog() {
+  const isCreatorTab = ["CASUAL_VIDEOS", "SONGS", "PODCASTS"].includes(state.playCategory);
+  if (!isCreatorTab && state.playCreatorFilterId) {
+    state.playCreatorFilterId = "";
+  }
   const items = getVisiblePlayCatalog();
   const heroSlot = $("play-hero-slot");
   const grid = $("play-grid");
   const empty = $("play-empty");
   clearNode(heroSlot);
   clearNode(grid);
+
+  // Subscribed Channels Strip for Casual Videos, Music & Podcasts (NEVER on Movies & Series)
+  if (isCreatorTab && state.followingIds.size > 0) {
+    const subProfiles = state.allProfiles.filter((p) => state.followingIds.has(p.userId || p.id));
+    if (subProfiles.length > 0) {
+      const strip = el("div", "play-subscribed-strip");
+      const allBtn = el("button", `subscribed-channel-pill${!state.playCreatorFilterId ? " active" : ""}`, "All Channels");
+      allBtn.type = "button";
+      allBtn.addEventListener("click", () => {
+        state.playCreatorFilterId = "";
+        renderPlayCatalog();
+      });
+      strip.appendChild(allBtn);
+      subProfiles.slice(0, 18).forEach((p) => {
+        const cid = p.userId || p.id;
+        const pill = el("button", `subscribed-channel-pill${state.playCreatorFilterId === cid ? " active" : ""}`);
+        pill.type = "button";
+        const av = el("img");
+        av.src = p.avatarUrl || "/assets/circle-logo.png";
+        av.alt = "";
+        pill.appendChild(av);
+        pill.appendChild(el("span", "", p.displayName || `@${p.username || "creator"}`));
+        pill.addEventListener("click", () => {
+          state.playCreatorFilterId = state.playCreatorFilterId === cid ? "" : cid;
+          renderPlayCatalog();
+        });
+        strip.appendChild(pill);
+      });
+      heroSlot.appendChild(strip);
+    }
+  }
 
   if (items.length === 0) {
     empty.classList.remove("hidden");
@@ -929,10 +1075,35 @@ function renderPlayCatalog() {
 
     const body = el("div", "media-card-body");
     body.appendChild(el("div", "media-title truncate", media.title || "Untitled"));
-    const meta = isMovieOrSeries(media)
+    const hideUploader = isMovieOrSeries(media);
+    const meta = hideUploader
       ? ([media.genre, media.releaseYear, media.trailerYoutubeId ? "Official Trailer" : ""].filter(Boolean).join(" • ") || media.category)
-      : ([media.creatorName, media.genre].filter(Boolean).join(" • ") || media.category);
+      : ([media.genre || media.category].filter(Boolean).join(" • "));
     body.appendChild(el("div", "media-meta truncate", meta));
+
+    // Casual Videos, Music & Podcasts show creator channel + Subscribe toggle (Movies & Series hide uploader)
+    if (!hideUploader && (media.creatorName || media.creatorId)) {
+      const creatorRow = el("div", "media-creator-row");
+      const creatorBtn = el("button", "media-creator-link", media.creatorName || "Creator");
+      creatorBtn.type = "button";
+      creatorBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (media.creatorId) openUserProfileModal(media.creatorId);
+      });
+      creatorRow.appendChild(creatorBtn);
+
+      if (media.creatorId && media.creatorId !== state.user?.uid) {
+        const isSub = state.followingIds.has(media.creatorId);
+        const subBtn = el("button", `creator-sub-chip${isSub ? " subscribed" : ""}`, isSub ? "Subscribed ✓" : "Subscribe");
+        subBtn.type = "button";
+        subBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          toggleCreatorSubscribe(media.creatorId, media.creatorName || "Creator");
+        });
+        creatorRow.appendChild(subBtn);
+      }
+      body.appendChild(creatorRow);
+    }
     card.appendChild(body);
 
     card.addEventListener("click", () => openMediaPlayer(media));
@@ -991,6 +1162,7 @@ function openMediaPlayer(media) {
     ? [media.genre, media.releaseYear, media.category].filter(Boolean).join(" • ")
     : [media.creatorName, media.genre, media.category].filter(Boolean).join(" • ");
   $("player-description").textContent = media.description || "";
+  refreshPlayerCreatorBar();
   lockOverlay.classList.add("hidden");
 
   if (media.trailerYoutubeId) {
@@ -1530,15 +1702,21 @@ function renderPosts() {
   state.posts.forEach((post) => {
     const card = el("article", "post-card");
     const head = el("div", "post-head");
-    const av = el("img", "avatar-sm");
+    const av = el("img", "avatar-sm clickable-author");
     av.src = post.authorAvatarUrl || "/assets/circle-logo.png";
     av.alt = post.authorUsername || "Member";
     head.appendChild(av);
 
     const meta = el("div");
-    meta.appendChild(el("div", "strong small", `@${post.authorUsername || "member"}${post.authorVerified ? " ✓" : ""}`));
+    const authorLine = el("div", "strong small clickable-author", `@${post.authorUsername || "member"}${post.authorVerified ? " ✓" : ""}`);
+    meta.appendChild(authorLine);
     meta.appendChild(el("div", "tiny muted", formatTimeAgo(tsToMs(post.createdAt))));
     head.appendChild(meta);
+    if (post.authorId) {
+      const openAuthor = () => openUserProfileModal(post.authorId);
+      av.addEventListener("click", openAuthor);
+      authorLine.addEventListener("click", openAuthor);
+    }
     card.appendChild(head);
 
     const bodyText = post.textBody || post.caption || "";
@@ -1859,7 +2037,11 @@ function renderReels() {
     slide.appendChild(el("div", "reel-slide-scrim"));
 
     const overlay = el("div", "reel-slide-overlay");
-    overlay.appendChild(el("div", "strong", `@${reel.authorUsername || reel.authorName || "creator"}`));
+    const reelAuthor = el("div", "strong clickable-author", `@${reel.authorUsername || reel.authorName || "creator"}`);
+    if (reel.authorId) {
+      reelAuthor.addEventListener("click", () => openUserProfileModal(reel.authorId));
+    }
+    overlay.appendChild(reelAuthor);
     if (reel.caption) overlay.appendChild(el("div", "small", reel.caption));
     slide.appendChild(overlay);
 
@@ -2459,6 +2641,54 @@ function getConversationTitle(conv) {
   return (otherUid && names[otherUid]) || "Direct Chat";
 }
 
+function isStreakVisible(conv, nowMs = Date.now()) {
+  const count = Number(conv?.streakCount || 0);
+  if (count < MIN_VISIBLE_STREAK_DAYS) return false;
+  const lastActivityMs = Number(conv?.streakLastActivityAtMs || 0) || tsToMs(conv?.lastMessageAt);
+  if (lastActivityMs <= 0) return false;
+  return (nowMs - lastActivityMs) <= STREAK_INACTIVITY_EXPIRY_MS;
+}
+
+function getTodayDateStr(nowMs = Date.now()) {
+  const d = new Date(nowMs);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function computeUpdatedStreakWeb(conv, senderUid, nowMs = Date.now()) {
+  const today = getTodayDateStr(nowMs);
+  const yesterday = getTodayDateStr(nowMs - 86400000);
+  const existingLastMs = Number(conv?.streakLastActivityAtMs || 0) || tsToMs(conv?.lastMessageAt);
+  const expired24h = existingLastMs > 0 && (nowMs - existingLastMs) > STREAK_INACTIVITY_EXPIRY_MS;
+  const rawCount = Number(conv?.streakCount || 0);
+  const currentCount = expired24h ? 0 : rawCount;
+  const currentDate = expired24h ? "" : String(conv?.streakLastActivityDate || "");
+  const senderDates = expired24h ? {} : { ...(conv?.streakSenderDates || {}) };
+  senderDates[senderUid] = today;
+
+  let nextCount = currentCount;
+  let nextDate = currentDate;
+  if (currentDate === today) {
+    nextCount = Math.max(1, currentCount);
+    nextDate = today;
+  } else if (currentDate === yesterday) {
+    nextCount = currentCount + 1;
+    nextDate = today;
+  } else {
+    nextCount = 1;
+    nextDate = today;
+  }
+  return {
+    streakCount: nextCount,
+    streakLastActivityDate: nextDate,
+    streakLastActivityAtMs: nowMs,
+    streakLastSenderId: senderUid,
+    streakSenderDates: senderDates
+  };
+}
+
 function renderConversations() {
   const list = $("conversations-list");
   const empty = $("conversations-empty");
@@ -2480,7 +2710,12 @@ function renderConversations() {
     row.appendChild(av);
 
     const meta = el("div", "conv-meta");
-    meta.appendChild(el("div", "strong small truncate", getConversationTitle(conv)));
+    const titleRow = el("div", "conv-title-row");
+    titleRow.appendChild(el("div", "strong small truncate", getConversationTitle(conv)));
+    if (isStreakVisible(conv)) {
+      titleRow.appendChild(el("span", "streak-pill", `🔥 ${conv.streakCount}d`));
+    }
+    meta.appendChild(titleRow);
     meta.appendChild(el("div", "tiny muted truncate", conv.lastMessagePreview || "Tap to open chat"));
     row.appendChild(meta);
 
@@ -2490,7 +2725,8 @@ function renderConversations() {
 }
 
 function renderActiveChatHeaderAndAccess(conv) {
-  $("chat-title").textContent = getConversationTitle(conv);
+  const streakLabel = isStreakVisible(conv) ? `  •  🔥 ${conv.streakCount}d` : "";
+  $("chat-title").textContent = `${getConversationTitle(conv)}${streakLabel}`;
   const uid = state.user?.uid || "";
   const needsAccept = conv.requestStatus === "PENDING" && conv.requestRecipientId === uid;
   const isDeclined = conv.requestStatus === "DECLINED";
@@ -2630,6 +2866,7 @@ async function handleSendChatMessage(e) {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
+    const streakUpdate = computeUpdatedStreakWeb(conv, uid, Date.now());
     await updateDoc(doc(db, "conversations", conv.id), {
       lastMessagePreview: text.slice(0, 120),
       lastMessageSenderId: uid,
@@ -2637,6 +2874,7 @@ async function handleSendChatMessage(e) {
       lastMessageAt: serverTimestamp(),
       lastMessageDeliveredTo: [uid],
       lastMessageReadBy: [uid],
+      ...streakUpdate,
       updatedAt: serverTimestamp()
     }).catch(() => {});
     input.value = "";
@@ -2704,8 +2942,8 @@ function handleNewChatSearch(q) {
   clearTimeout(memberSearchTimer);
   const resultsEl = $("new-chat-results");
   if (!resultsEl) return;
-  const term = String(q || "").trim().toLowerCase();
-  if (term.length < 2) {
+  const term = String(q || "").trim().replace(/^@+/, "").toLowerCase();
+  if (term.length < 1) {
     clearNode(resultsEl);
     return;
   }
@@ -2713,37 +2951,292 @@ function handleNewChatSearch(q) {
     clearNode(resultsEl);
     resultsEl.appendChild(el("div", "tiny muted", "Searching CIRCLE members…"));
     try {
-      const snap = await getDocs(query(collection(db, "publicProfiles"), limit(80)));
-      const matches = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
+      let pool = Array.isArray(state.allProfiles) && state.allProfiles.length > 0 ? state.allProfiles : [];
+      if (pool.length === 0) {
+        const snap = await getDocs(collection(db, "publicProfiles"));
+        pool = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        state.allProfiles = pool;
+      }
+      const matches = pool
         .filter((p) => {
           const id = p.userId || p.id;
-          if (id === state.user?.uid) return false;
-          const hay = `${p.username || ""} ${p.displayName || ""}`.toLowerCase();
+          if (!id || id === state.user?.uid) return false;
+          const hay = `${p.username || ""} ${p.displayName || ""} ${p.bio || ""}`.toLowerCase();
           return hay.includes(term);
         })
-        .slice(0, 8);
+        .slice(0, 25);
       clearNode(resultsEl);
       if (matches.length === 0) {
-        resultsEl.appendChild(el("div", "tiny muted", "No members found."));
+        resultsEl.appendChild(el("div", "tiny muted", "No CIRCLE account found."));
         return;
       }
       matches.forEach((p) => {
-        const btn = el("button", "lookup-item");
-        btn.type = "button";
-        btn.appendChild(el("div", "strong small", `${p.displayName || "Member"} (@${p.username || "user"})`));
-        btn.addEventListener("click", () => {
+        const targetId = p.userId || p.id;
+        const row = el("div", "lookup-item");
+        row.style.display = "flex";
+        row.style.alignItems = "center";
+        row.style.justifyContent = "space-between";
+        row.style.gap = "8px";
+
+        const infoBtn = el("button", "media-creator-link");
+        infoBtn.type = "button";
+        infoBtn.style.color = "var(--text)";
+        infoBtn.style.flex = "1";
+        infoBtn.textContent = `${p.displayName || "Member"} (@${p.username || "user"})`;
+        infoBtn.addEventListener("click", () => {
+          openUserProfileModal(targetId);
+        });
+        row.appendChild(infoBtn);
+
+        const chatBtn = el("button", "btn btn-primary btn-xs", "Chat");
+        chatBtn.type = "button";
+        chatBtn.addEventListener("click", () => {
           $("new-chat-box").classList.add("hidden");
           $("new-chat-search").value = "";
           clearNode(resultsEl);
-          openOrCreateDirectChat(p.userId || p.id, p.displayName || p.username || "Member", p.avatarUrl || "");
+          openOrCreateDirectChat(targetId, p.displayName || p.username || "Member", p.avatarUrl || "");
         });
-        resultsEl.appendChild(btn);
+        row.appendChild(chatBtn);
+        resultsEl.appendChild(row);
       });
     } catch (_) {
       clearNode(resultsEl);
     }
-  }, 250);
+  }, 180);
+}
+
+// ============================================================
+// 8B. CREATOR BAR, 10-CONCURRENT DOWNLOADS & FULL-SCREEN PROFILES
+// ============================================================
+function refreshPlayerCreatorBar() {
+  const bar = $("player-creator-bar");
+  const media = state.activePlayerMedia;
+  if (!bar) return;
+  if (!media || isMovieOrSeries(media) || (!media.creatorId && !media.creatorName)) {
+    bar.classList.add("hidden");
+    return;
+  }
+  const creatorProfile = state.allProfiles.find((p) => (p.userId || p.id) === media.creatorId);
+  $("player-creator-avatar").src = creatorProfile?.avatarUrl || "/assets/circle-logo.png";
+  $("player-creator-name").textContent = media.creatorName || creatorProfile?.displayName || "Creator";
+  const followerCount = Number(creatorProfile?.followersCount || 0);
+  $("player-creator-subs").textContent = followerCount > 0 ? `${followerCount} subscribers` : "Creator Channel";
+  const subBtn = $("player-subscribe-btn");
+  if (subBtn) {
+    if (!media.creatorId || media.creatorId === state.user?.uid) {
+      subBtn.classList.add("hidden");
+    } else {
+      subBtn.classList.remove("hidden");
+      const isSub = state.followingIds.has(media.creatorId);
+      subBtn.textContent = isSub ? "Subscribed ✓" : "Subscribe";
+      subBtn.className = isSub ? "btn btn-soft btn-sm" : "btn btn-red btn-sm";
+    }
+  }
+  bar.classList.remove("hidden");
+}
+
+async function handleConcurrentMediaDownload(e) {
+  const media = state.activePlayerMedia;
+  if (!media || !canDownloadFreePlayMedia(media) || !media.mediaUrl) return;
+  e.preventDefault();
+  if (state.activeDownloads.has(media.id)) {
+    showToast("Already downloading this item…");
+    return;
+  }
+  if (state.activeDownloads.size >= MAX_CONCURRENT_DOWNLOADS) {
+    showToast(`Max ${MAX_CONCURRENT_DOWNLOADS} downloads at a go. Wait for one to finish.`);
+    return;
+  }
+  state.activeDownloads.add(media.id);
+  const count = state.activeDownloads.size;
+  showToast(`Downloading "${media.title || "Media"}" (${count}/${MAX_CONCURRENT_DOWNLOADS} active)…`);
+  try {
+    const resp = await fetch(media.mediaUrl);
+    if (!resp.ok) throw new Error("Direct save fallback");
+    const blob = await resp.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    const safeTitle = String(media.title || "circle_media").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 60);
+    a.download = safeTitle;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    showToast(`Saved "${media.title || "Media"}"!`);
+  } catch (_) {
+    window.open(media.mediaUrl, "_blank", "noopener");
+  } finally {
+    state.activeDownloads.delete(media.id);
+  }
+}
+
+function closeUserProfileModal() {
+  state.viewingProfileUnsubs.forEach((fn) => { try { fn(); } catch (_) {} });
+  state.viewingProfileUnsubs = [];
+  state.viewingProfileUid = "";
+  state.viewingProfileData = null;
+  $("user-profile-modal")?.classList.add("hidden");
+}
+
+function refreshOpenUserProfileActions() {
+  const targetUid = state.viewingProfileUid;
+  if (!targetUid) return;
+  const followBtn = $("up-follow-btn");
+  const msgBtn = $("up-message-btn");
+  const isMe = targetUid === state.user?.uid;
+  if (followBtn) {
+    followBtn.classList.toggle("hidden", isMe);
+    const isFollowing = state.followingIds.has(targetUid);
+    followBtn.textContent = isFollowing ? "Following ✓" : "Follow";
+    followBtn.className = isFollowing ? "btn btn-soft btn-lg up-action-main" : "btn btn-primary btn-lg up-action-main";
+  }
+  if (msgBtn) {
+    msgBtn.classList.toggle("hidden", isMe || state.pcMode);
+  }
+}
+
+function renderUserProfileHeader() {
+  const p = state.viewingProfileData || {};
+  const targetUid = state.viewingProfileUid;
+  const name = p.displayName || "CIRCLE Member";
+  const handle = p.username || "member";
+  $("up-header-handle").textContent = `@${handle}`;
+  $("up-avatar").src = p.avatarUrl || "/assets/circle-logo.png";
+  $("up-display-name").textContent = name;
+  $("up-username").textContent = `@${handle}${p.verified ? " ✓" : ""}`;
+  $("up-bio").textContent = p.bio || "";
+  $("up-stat-following").textContent = String(Number(p.followingCount || 0));
+  $("up-stat-followers").textContent = String(Number(p.followersCount || 0));
+  const totalLikes = state.viewingProfilePosts.reduce((acc, it) => acc + Number(it.likesCount || 0), 0) +
+    state.viewingProfileReels.reduce((acc, it) => acc + Number(it.likesCount || 0), 0);
+  $("up-stat-likes").textContent = String(totalLikes);
+  $("up-online-dot")?.classList.toggle("hidden", !state.onlineUserIds.has(targetUid));
+  refreshOpenUserProfileActions();
+}
+
+function renderUserProfileGrid() {
+  const grid = $("up-content-grid");
+  const empty = $("up-content-empty");
+  if (!grid || !empty) return;
+  clearNode(grid);
+  const tab = state.viewingProfileTab || "posts";
+  let items = [];
+  if (tab === "posts") {
+    items = state.viewingProfilePosts;
+  } else if (tab === "reels") {
+    items = state.viewingProfileReels;
+  } else {
+    // Creator channel shows ONLY Casual Videos, Songs & Podcasts — NEVER Movies/Series uploader!
+    items = state.mediaItems.filter((m) =>
+      m.creatorId === state.viewingProfileUid && !isMovieOrSeries(m)
+    );
+  }
+
+  if (items.length === 0) {
+    empty.classList.remove("hidden");
+    return;
+  }
+  empty.classList.add("hidden");
+
+  items.forEach((item) => {
+    const tile = el("button", "up-tile");
+    tile.type = "button";
+    if (tab === "posts") {
+      const url = Array.isArray(item.mediaUrls) ? item.mediaUrls[0] : "";
+      if (url && String(item.postType || "").toUpperCase() !== "VIDEO") {
+        const img = el("img");
+        img.src = url;
+        img.alt = "";
+        img.loading = "lazy";
+        tile.appendChild(img);
+      } else {
+        tile.appendChild(el("div", "up-tile-text", (item.textBody || item.caption || "Post").slice(0, 80)));
+      }
+      tile.appendChild(el("span", "up-tile-badge", `❤️ ${Number(item.likesCount || 0)}`));
+    } else if (tab === "reels") {
+      const imgUrl = (Array.isArray(item.photoUrls) && item.photoUrls[0]) || "";
+      const vidUrl = item.videoUrl || (Array.isArray(item.mediaUrls) ? item.mediaUrls[0] : "");
+      if (imgUrl) {
+        const img = el("img");
+        img.src = imgUrl;
+        img.alt = "";
+        img.loading = "lazy";
+        tile.appendChild(img);
+      } else if (vidUrl) {
+        const v = el("video");
+        v.src = vidUrl;
+        v.muted = true;
+        v.preload = "metadata";
+        tile.appendChild(v);
+      } else {
+        tile.appendChild(el("div", "up-tile-text", (item.textContent || item.caption || "Reel").slice(0, 80)));
+      }
+      tile.appendChild(el("span", "up-tile-badge", `▶ ${Number(item.viewsCount || item.likesCount || 0)}`));
+    } else {
+      if (item.coverUrl) {
+        const img = el("img");
+        img.src = item.coverUrl;
+        img.alt = item.title || "";
+        img.loading = "lazy";
+        tile.appendChild(img);
+      } else {
+        tile.appendChild(el("div", "up-tile-text", item.title || "Media"));
+      }
+      tile.appendChild(el("span", "up-tile-badge", item.category === "SONGS" ? "🎵 Song" : (item.category === "PODCASTS" ? "🎙️ Podcast" : "🎬 Video")));
+      tile.addEventListener("click", () => {
+        closeUserProfileModal();
+        openMediaPlayer(item);
+      });
+    }
+    grid.appendChild(tile);
+  });
+}
+
+function openUserProfileModal(targetUid) {
+  if (!targetUid) return;
+  closeUserProfileModal();
+  state.viewingProfileUid = targetUid;
+  state.viewingProfileTab = "posts";
+  state.viewingProfilePosts = [];
+  state.viewingProfileReels = [];
+  state.viewingProfileData = state.allProfiles.find((p) => (p.userId || p.id) === targetUid) || null;
+
+  document.querySelectorAll("#up-tabs .up-tab").forEach((t) => {
+    t.classList.toggle("active", t.dataset.uptab === "posts");
+  });
+  renderUserProfileHeader();
+  renderUserProfileGrid();
+  $("user-profile-modal")?.classList.remove("hidden");
+
+  state.viewingProfileUnsubs.push(
+    onSnapshot(doc(db, "publicProfiles", targetUid), (snap) => {
+      if (snap.exists()) {
+        state.viewingProfileData = { id: snap.id, ...snap.data() };
+        renderUserProfileHeader();
+      }
+    }, () => {})
+  );
+  state.viewingProfileUnsubs.push(
+    onSnapshot(query(collection(db, "posts"), where("authorId", "==", targetUid), limit(30)), (snap) => {
+      state.viewingProfilePosts = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((p) => String(p.audience || "PUBLIC").toUpperCase() === "PUBLIC" || targetUid === state.user?.uid)
+        .sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
+      renderUserProfileHeader();
+      renderUserProfileGrid();
+    }, () => {})
+  );
+  state.viewingProfileUnsubs.push(
+    onSnapshot(query(collection(db, "playReels"), where("authorId", "==", targetUid), limit(30)), (snap) => {
+      state.viewingProfileReels = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((r) => String(r.privacy || "PUBLIC").toUpperCase() === "PUBLIC" || targetUid === state.user?.uid)
+        .sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
+      renderUserProfileHeader();
+      renderUserProfileGrid();
+    }, () => {})
+  );
 }
 
 // ============================================================
@@ -2967,6 +3460,51 @@ function bindEvents() {
   $("new-chat-search")?.addEventListener("input", (e) => handleNewChatSearch(e.target.value));
 
   $("player-close-btn").addEventListener("click", closeMediaPlayer);
+  $("player-download-btn")?.addEventListener("click", handleConcurrentMediaDownload);
+  $("player-creator-open-btn")?.addEventListener("click", () => {
+    const cid = state.activePlayerMedia?.creatorId;
+    if (cid) {
+      closeMediaPlayer();
+      openUserProfileModal(cid);
+    }
+  });
+  $("player-subscribe-btn")?.addEventListener("click", () => {
+    const m = state.activePlayerMedia;
+    if (m && m.creatorId) {
+      toggleCreatorSubscribe(m.creatorId, m.creatorName || "Creator");
+    }
+  });
+  $("up-back-btn")?.addEventListener("click", closeUserProfileModal);
+  $("up-follow-btn")?.addEventListener("click", () => {
+    if (state.viewingProfileUid) {
+      toggleCreatorSubscribe(state.viewingProfileUid, state.viewingProfileData?.displayName || "Member");
+    }
+  });
+  $("up-message-btn")?.addEventListener("click", () => {
+    if (state.viewingProfileUid) {
+      const uidTarget = state.viewingProfileUid;
+      const p = state.viewingProfileData || {};
+      closeUserProfileModal();
+      openOrCreateDirectChat(uidTarget, p.displayName || p.username || "Member", p.avatarUrl || "");
+    }
+  });
+  $("up-share-btn")?.addEventListener("click", async () => {
+    const handle = state.viewingProfileData?.username || "";
+    const url = `${resolveUniversalSiteOrigin()}/app/${handle ? `?by=${encodeURIComponent(handle)}` : ""}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Profile link copied!");
+    } catch (_) {
+      showToast(url);
+    }
+  });
+  $("up-tabs")?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".up-tab");
+    if (!btn) return;
+    state.viewingProfileTab = btn.dataset.uptab || "posts";
+    document.querySelectorAll("#up-tabs .up-tab").forEach((t) => t.classList.toggle("active", t === btn));
+    renderUserProfileGrid();
+  });
   $("player-watch-party-btn")?.addEventListener("click", () => {
     const media = state.activePlayerMedia;
     if (media) {
@@ -3092,6 +3630,7 @@ function bindEvents() {
       if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); scrollReelsBy(-1); return; }
     }
     if (e.key !== "Escape") return;
+    if (!$("user-profile-modal")?.classList.contains("hidden")) { closeUserProfileModal(); return; }
     if (!$("trailer-modal").classList.contains("hidden")) { closeTrailerModal(); return; }
     if (!$("watch-party-modal").classList.contains("hidden")) { socialHub.closeWatchParty(); return; }
     if (!$("play-upload-modal").classList.contains("hidden")) { $("play-upload-modal").classList.add("hidden"); return; }
@@ -3122,7 +3661,9 @@ const sharedCtx = {
   openTrailerByYoutubeId,
   uploadCircleMedia,
   switchTab,
-  openOrCreateDirectChat
+  openOrCreateDirectChat,
+  openUserProfileModal,
+  toggleCreatorSubscribe
 };
 const socialHub = createSocialHubController(sharedCtx);
 const adminDash = createAdminDashboardController(sharedCtx);
@@ -3267,26 +3808,25 @@ async function openNotificationsModal() {
   if (!modal || !list) return;
   modal.classList.remove("hidden");
   clearNode(list);
-  list.appendChild(el("div", { className: "tiny muted center", text: "Loading official CIRCLE announcements…" }));
+  list.appendChild(el("div", "tiny muted center", "Loading official CIRCLE announcements…"));
   try {
-    const snap = await getDocs(query(collection(db, "official_broadcasts"), orderBy("createdAt", "desc"), limit(15)));
+    const snap = await getDocs(query(collection(db, "app_announcements"), orderBy("createdAt", "desc"), limit(15)));
     clearNode(list);
     if (snap.empty) {
-      list.appendChild(el("div", { className: "empty-state", text: "You're all caught up! Official CIRCLE updates will appear here." }));
+      list.appendChild(el("div", "empty-state", "You're all caught up! Official CIRCLE updates will appear here."));
       return;
     }
     snap.docs.forEach((d) => {
       const data = d.data() || {};
-      const item = el("div", { className: "card" }, [
-        el("strong", { text: data.title || "Official CIRCLE Notice" }),
-        el("p", { className: "small muted", text: data.message || "" }),
-        el("span", { className: "tiny muted", text: formatTimeAgo(tsToMs(data.createdAt)) })
-      ]);
+      const item = el("div", "card");
+      item.appendChild(el("strong", "", data.title || "Official CIRCLE Notice"));
+      item.appendChild(el("p", "small muted", data.message || ""));
+      item.appendChild(el("span", "tiny muted", formatTimeAgo(tsToMs(data.createdAt))));
       list.appendChild(item);
     });
   } catch (_) {
     clearNode(list);
-    list.appendChild(el("div", { className: "empty-state", text: "You're all caught up!" }));
+    list.appendChild(el("div", "empty-state", "You're all caught up!"));
   }
 }
 

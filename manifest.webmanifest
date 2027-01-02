@@ -1,38 +1,47 @@
 {
-  "name": "CIRCLE — Official App for Android, TV, iPhone & PC",
+  "id": "/app/",
+  "name": "CIRCLE",
   "short_name": "CIRCLE",
-  "description": "Official CIRCLE portal by Circlora Technologies for Android Phone, Android TV, iPhone & PC. CIRCLE Play cinema, Posts, Reels, Gaming Hub, Hearts, Messages & Business.",
-  "start_url": "./",
-  "scope": "./",
+  "description": "CIRCLE by Circlora Technologies — CIRCLE Play cinema, Posts, Reels, Gaming Hub, Hearts, Messages, Business & Owner Admin Console.",
+  "start_url": "/app/?device=pc",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#070611",
-  "theme_color": "#d946ef",
+  "background_color": "#120B22",
+  "theme_color": "#120B22",
   "lang": "en-KE",
   "icons": [
     {
-      "src": "assets/circle-logo-192.png",
+      "src": "/assets/circle-logo-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/circle-logo.png",
+      "src": "/assets/circle-logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/assets/circle-logo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/circle-logo.png",
+      "src": "/assets/circle-logo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
   ],
-  "related_applications": [
+  "screenshots": [
     {
-      "platform": "play",
-      "id": "com.aistudio.circle.mzkqpr",
-      "url": "https://circle-kenya-money-2026.web.app/"
+      "src": "/assets/hero-showcase.jpg",
+      "sizes": "1376x768",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "CIRCLE Desktop App"
     }
   ]
 }

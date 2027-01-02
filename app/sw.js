@@ -1,4 +1,4 @@
-const CACHE_NAME = "circle-pwa-shell-v14";
+const CACHE_NAME = "circle-pwa-shell-v16";
 const SHELL_ASSETS = [
   "/app/",
   "/app/index.html",
@@ -7,6 +7,7 @@ const SHELL_ASSETS = [
   "/app/uploader.js",
   "/app/modules-social.js",
   "/app/admin-module.js",
+  "/app/admin-tabs.js",
   "/app/manifest.webmanifest",
   "/assets/circle-logo.png",
   "/assets/circle-logo-192.png"

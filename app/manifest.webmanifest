@@ -2,11 +2,10 @@
   "id": "/app/",
   "name": "CIRCLE",
   "short_name": "CIRCLE",
-  "description": "CIRCLE for PC, Mac, iPhone, and iPad — CIRCLE Play cinema, uploads, Profile, Wallet, Android TV Link, and full iPhone phone experience.",
+  "description": "CIRCLE for PC, Mac, iPhone, and iPad — CIRCLE Play cinema, uploads, Profile, Wallet, Android TV Link, and full Owner Admin Console.",
   "start_url": "/app/",
   "scope": "/app/",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
   "background_color": "#120B22",
   "theme_color": "#120B22",
@@ -41,17 +40,10 @@
   "screenshots": [
     {
       "src": "/assets/hero-showcase.jpg",
-      "sizes": "1280x720",
+      "sizes": "1376x768",
       "type": "image/jpeg",
       "form_factor": "wide",
-      "label": "CIRCLE Play Cinema on PC and Mac"
-    },
-    {
-      "src": "/assets/feature-play.jpg",
-      "sizes": "800x600",
-      "type": "image/jpeg",
-      "form_factor": "narrow",
-      "label": "CIRCLE on iPhone"
+      "label": "CIRCLE for PC, Mac and Laptop"
     }
   ]
 }

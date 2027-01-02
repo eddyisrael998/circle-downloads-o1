@@ -803,30 +803,44 @@
           </div>
         </div>
 
-        <!-- Unlocked Admin Dashboard Body -->
-        <div id="admin-unlocked-body" class="hidden">
-          <div class="section-header">
-            <div>
-              <h2>🛡️ CIRCLE Admin Dashboard</h2>
-              <p class="muted">Owner Console • Payouts, Universal Releases, Businesses, Suggestions &amp; Moderation</p>
+        <!-- Unlocked Admin Console Body (1:1 Android AdminConsoleScreen) -->
+        <div id="admin-unlocked-body" class="adm-console-shell hidden">
+          <div class="adm-exec-header">
+            <div class="adm-exec-title-wrap">
+              <div class="adm-exec-shield" aria-hidden="true">🛡️</div>
+              <div>
+                <h2>CIRCLE Admin Console</h2>
+                <p id="admin-owner-email" class="adm-exec-sub">Official Owner</p>
+              </div>
             </div>
-            <button id="btn-lock-admin-vault" class="btn btn-ghost btn-sm" type="button">🔒 Lock Vault</button>
+            <div class="adm-exec-actions">
+              <button id="btn-open-vault-settings" class="btn btn-soft btn-xs" type="button">🔑 Vault PIN</button>
+              <button id="btn-refresh-admin" class="btn btn-ghost btn-xs" type="button">🔄 Refresh</button>
+              <button id="btn-lock-admin-vault" class="btn btn-danger btn-xs" type="button">🔒 Lock</button>
+            </div>
           </div>
 
-          <div class="filter-pills" id="admin-subtabs">
-            <button class="pill active" data-sub="overview" type="button">📊 Overview &amp; Payouts</button>
-            <button class="pill" data-sub="releases" type="button">🚀 Releases &amp; Broadcasts</button>
-            <button class="pill" data-sub="businesses" type="button">🏪 Businesses</button>
-            <button class="pill" data-sub="reports" type="button">📋 Suggestions &amp; Reports</button>
+          <div class="adm-tabs-strip" id="admin-subtabs" role="tablist" aria-label="CIRCLE Admin Modules">
+            <button class="adm-tab-chip active" data-sub="overview" type="button">📊 Overview</button>
+            <button class="adm-tab-chip" data-sub="broadcasts" type="button">🚀 App Updates</button>
+            <button class="adm-tab-chip" data-sub="poster" type="button">🖼️ App Poster</button>
+            <button class="adm-tab-chip" data-sub="posts" type="button">📝 Posts &amp; Stories <span id="adm-badge-posts" class="adm-tab-badge hidden">0</span></button>
+            <button class="adm-tab-chip" data-sub="reels" type="button">🎞️ Reels</button>
+            <button class="adm-tab-chip" data-sub="play" type="button">🎬 CIRCLE Play <span id="adm-badge-play" class="adm-tab-badge hidden">0</span></button>
+            <button class="adm-tab-chip" data-sub="business" type="button">🏪 Business &amp; Help <span id="adm-badge-business" class="adm-tab-badge hidden">0</span></button>
+            <button class="adm-tab-chip" data-sub="ads" type="button">📣 Ads <span id="adm-badge-ads" class="adm-tab-badge hidden">0</span></button>
+            <button class="adm-tab-chip" data-sub="gaming" type="button">🎮 Gaming <span id="adm-badge-gaming" class="adm-tab-badge hidden">0</span></button>
+            <button class="adm-tab-chip" data-sub="hearts" type="button">❤️ Hearts <span id="adm-badge-hearts" class="adm-tab-badge hidden">0</span></button>
+            <button class="adm-tab-chip" data-sub="messages" type="button">💬 Messages &amp; Notes <span id="adm-badge-messages" class="adm-tab-badge hidden">0</span></button>
+            <button class="adm-tab-chip" data-sub="users" type="button">👥 Users &amp; Safety <span id="adm-badge-users" class="adm-tab-badge hidden">0</span></button>
+            <button class="adm-tab-chip" data-sub="financial" type="button">💰 Financial <span id="adm-badge-financial" class="adm-tab-badge hidden">0</span></button>
           </div>
 
-          <div id="admin-content"></div>
-
-          <!-- Release Publisher & Official Broadcast Panel -->
-          <div id="admin-release-panel" class="admin-release-grid">
-            <form id="admin-rel-form" class="card hub-section-card">
-              <h3>🚀 Publish App Update (All 4 Platforms)</h3>
-              <p class="tiny muted">
+          <!-- Release Publisher & Official Broadcast Panel (Shown on App Updates tab) -->
+          <div id="admin-release-panel" class="admin-release-grid hidden">
+            <form id="admin-rel-form" class="adm-card hub-section-card">
+              <h3 class="adm-card-title">🚀 Publish App Update (All 4 Platforms)</h3>
+              <p class="adm-card-sub">
                 ✅ Universal Portal &amp; APK links are already pre-filled — just enter the new <strong>Version</strong> and <strong>What's New</strong>, then publish!
               </p>
               <label class="label" for="admin-rel-version">Version Name</label>
@@ -848,9 +862,9 @@
               <button id="admin-rel-submit" class="btn btn-gold btn-block" type="submit">Publish Update to All Devices</button>
             </form>
 
-            <form id="admin-bc-form" class="card hub-section-card">
-              <h3>📢 Official CIRCLE One-Way Broadcast</h3>
-              <p class="tiny muted">Send an official announcement to all CIRCLE members.</p>
+            <form id="admin-bc-form" class="adm-card hub-section-card">
+              <h3 class="adm-card-title">📢 Official CIRCLE One-Way Broadcast</h3>
+              <p class="adm-card-sub">Send an official announcement to all CIRCLE members.</p>
               <label class="label" for="admin-bc-title">Title</label>
               <input id="admin-bc-title" class="input" type="text" maxlength="140" placeholder="Official CIRCLE Notice" required />
               <label class="label" for="admin-bc-message">Message</label>
@@ -859,6 +873,8 @@
               <button id="admin-bc-submit" class="btn btn-primary btn-block" type="submit">Send Broadcast</button>
             </form>
           </div>
+
+          <div id="admin-content" class="adm-content-area"></div>
         </div>
       </section>
     </div>
@@ -1147,9 +1163,18 @@
         </form>
       </div>
 
+      <div id="wp-online-invite-bar" class="wp-online-invite-bar hidden">
+        <div class="wp-online-header">
+          <span class="tiny strong">🟢 Online Now — Tap to Invite to Room</span>
+          <span id="wp-online-count" class="tiny muted">0 online</span>
+        </div>
+        <div id="wp-online-list" class="wp-online-list"></div>
+      </div>
+
       <div class="wp-layout">
         <div class="wp-video-stage">
           <video id="wp-video" class="player-video" controls playsinline webkit-playsinline></video>
+          <div id="wp-chat-toast" class="wp-chat-toast hidden" aria-live="polite"></div>
           <video id="wp-local-video" class="wp-local-pip hidden" autoplay muted playsinline></video>
           <div id="wp-transport-bar" class="player-transport-bar wp-transport-bar">
             <button id="wp-rewind-10" class="btn btn-ghost btn-xs transport-btn" type="button" aria-label="Rewind 10 seconds">⏪ -10s</button>
@@ -1212,6 +1237,17 @@
         <button id="player-next-ep-btn" class="btn btn-gold btn-xs transport-btn hidden" type="button" aria-label="Next Episode">Next Ep ⏭</button>
         <button id="player-speed-btn" class="btn btn-ghost btn-xs transport-btn" type="button" title="Change playback speed" aria-label="Playback speed">1x</button>
         <button id="player-fullscreen-btn" class="btn btn-ghost btn-xs transport-btn" type="button" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶ Fullscreen</button>
+      </div>
+
+      <div id="player-creator-bar" class="player-creator-bar hidden">
+        <button id="player-creator-open-btn" class="player-creator-info" type="button">
+          <img id="player-creator-avatar" class="avatar-sm" src="/assets/circle-logo.png" alt="Creator" />
+          <div>
+            <div id="player-creator-name" class="strong small"></div>
+            <div id="player-creator-subs" class="tiny muted">Creator Channel</div>
+          </div>
+        </button>
+        <button id="player-subscribe-btn" class="btn btn-red btn-sm" type="button">Subscribe</button>
       </div>
 
       <div id="player-description" class="player-desc muted small"></div>
@@ -1314,34 +1350,108 @@
     </div>
   </div>
 
-  <!-- PC / MAC SIMPLE ADD-TO-HOME-SCREEN / DESKTOP SHORTCUT MODAL -->
+  <!-- PC / MAC STANDALONE DESKTOP APP INSTALL MODAL (Chrome / Edge PWA — No .url text files) -->
   <div id="pc-install-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pc-install-title">
     <div class="modal-card modal-sm">
       <div class="modal-header">
-        <h3 id="pc-install-title">Add CIRCLE to Your PC Home Screen</h3>
+        <h3 id="pc-install-title">Install CIRCLE Desktop App</h3>
         <button id="pc-install-close" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
       </div>
 
       <div class="pc-shortcut-box">
-        <strong>Option 1 — Instant 1-Click Desktop Shortcut (Simplest)</strong>
-        <p class="tiny muted">Downloads a tiny shortcut icon you can drop right on your PC Desktop and double-click anytime to open CIRCLE.</p>
-        <button id="pc-download-shortcut-btn" class="btn btn-gold btn-lg btn-block" type="button">
-          ⬇️ Download CIRCLE Desktop Shortcut
+        <strong>1-Click Native Desktop App (Windows &amp; Mac)</strong>
+        <p class="tiny muted">
+          Installs CIRCLE as a real standalone app window with its official icon on your Desktop, Start Menu &amp; Taskbar.
+        </p>
+        <button id="pc-native-install-btn" class="btn btn-gold btn-lg btn-block hidden" type="button">
+          📲 Install CIRCLE App Now
         </button>
       </div>
 
       <div class="pc-shortcut-box">
-        <strong>Option 2 — Standalone App Window (Chrome / Edge)</strong>
-        <p class="tiny muted">Look at the right end of your browser's top address bar and click the small <strong>Install icon (🖥️↓)</strong>, then click <strong>Install</strong>.</p>
-        <button id="pc-native-install-btn" class="btn btn-primary btn-block hidden" type="button">
-          📲 Install Standalone App Now
-        </button>
+        <strong>If the button above isn't shown yet (2 quick steps):</strong>
+        <ol class="ios-steps">
+          <li>Open this page in <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>.</li>
+          <li>Click the small <strong>Install icon (🖥️↓)</strong> on the right side of the address bar — or open <strong>⋮ Menu → Cast, save, and share → Install page as app → Install</strong> (Edge: <strong>… → Apps → Install this site as an app</strong>).</li>
+        </ol>
       </div>
 
       <div class="referral-actions">
         <button id="pc-copy-link-btn" class="btn btn-soft btn-sm" type="button">Copy App Link</button>
         <button id="pc-install-done" class="btn btn-ghost btn-sm" type="button">Close</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ADMIN VAULT PIN SETTINGS MODAL (Synced to Android CirclePinCrypto) -->
+  <div id="admin-vault-settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-vault-settings-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="admin-vault-settings-title">🔑 Admin Vault PIN Settings</h3>
+        <button id="admin-vault-settings-close" class="btn btn-ghost btn-xs" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="tiny muted">
+        Update your 4–6 digit CIRCLE Admin PIN. Changes sync immediately across Android, PC &amp; iPhone.
+      </p>
+      <form id="admin-change-pin-form" class="mpesa-form">
+        <div>
+          <label class="label" for="admin-change-pin-current">Current Admin PIN</label>
+          <input id="admin-change-pin-current" class="input code-input" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="off" placeholder="••••" required />
+        </div>
+        <div>
+          <label class="label" for="admin-change-pin-new">New Admin PIN (4–6 digits)</label>
+          <input id="admin-change-pin-new" class="input code-input" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="off" placeholder="••••" required />
+        </div>
+        <div>
+          <label class="label" for="admin-change-pin-confirm">Confirm New Admin PIN</label>
+          <input id="admin-change-pin-confirm" class="input code-input" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="off" placeholder="••••" required />
+        </div>
+        <div id="admin-change-pin-error" class="alert alert-error hidden"></div>
+        <button id="admin-change-pin-submit" class="btn btn-gold btn-block" type="submit">Save New Admin PIN</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN OTHER-USER PROFILE VIEW (Edge-to-Edge across iPhone & PC) -->
+  <div id="user-profile-modal" class="modal-backdrop modal-fullscreen hidden" role="dialog" aria-modal="true" aria-labelledby="up-display-name">
+    <div class="up-shell">
+      <div class="up-cover-hero">
+        <div class="up-top-bar">
+          <button id="up-back-btn" class="up-icon-btn" type="button" aria-label="Close profile">←</button>
+          <div id="up-header-handle" class="strong small truncate">@member</div>
+          <button id="up-share-btn" class="up-icon-btn" type="button" aria-label="Copy profile link">↗</button>
+        </div>
+      </div>
+
+      <div class="up-identity">
+        <div class="up-avatar-ring">
+          <img id="up-avatar" class="up-avatar" src="/assets/circle-logo.png" alt="Member avatar" />
+          <span id="up-online-dot" class="up-online-dot hidden" title="Online now"></span>
+        </div>
+        <h2 id="up-display-name" class="up-name">CIRCLE Member</h2>
+        <div id="up-username" class="up-handle muted">@member</div>
+        <p id="up-bio" class="up-bio small muted"></p>
+
+        <div class="up-stats-row">
+          <div class="up-stat"><strong id="up-stat-following">0</strong><span>Following</span></div>
+          <div class="up-stat"><strong id="up-stat-followers">0</strong><span>Followers</span></div>
+          <div class="up-stat"><strong id="up-stat-likes">0</strong><span>Likes</span></div>
+        </div>
+
+        <div class="up-actions-row">
+          <button id="up-follow-btn" class="btn btn-primary btn-lg up-action-main" type="button">Follow</button>
+          <button id="up-message-btn" class="btn btn-soft btn-lg" type="button">💬 Message</button>
+        </div>
+      </div>
+
+      <div class="up-tabs" id="up-tabs">
+        <button class="up-tab active" type="button" data-uptab="posts">Posts</button>
+        <button class="up-tab" type="button" data-uptab="reels">Reels</button>
+        <button class="up-tab" type="button" data-uptab="channel">Videos &amp; Audio</button>
+      </div>
+
+      <div id="up-content-grid" class="up-media-grid"></div>
+      <div id="up-content-empty" class="empty-state hidden">Nothing posted here yet.</div>
     </div>
   </div>
 

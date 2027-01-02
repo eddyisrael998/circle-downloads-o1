@@ -7,10 +7,16 @@ import {
   addDoc,
   setDoc,
   updateDoc,
+  deleteDoc,
   getDoc,
   writeBatch,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import {
+  renderAdminActiveTab,
+  isReportOpen,
+  isPendingStatus
+} from "./admin-tabs.js";
 
 const DEFAULT_APK_URL = "https://github.com/eddyisrael998/circle-downloads-o1/releases/latest/download/Circle.apk";
 const DEFAULT_PORTAL_URL = "https://circle-kenya-money-2026.web.app";
@@ -52,38 +58,6 @@ function bytesToHex(bytes) {
   return hex;
 }
 
-// Android CirclePinCrypto stores 16-byte salt as 32-char lowercase hex and 32-byte hash as 64-char lowercase hex
-// inside fields named saltBase64/hashBase64. Support hex (primary, Android-compatible) plus legacy Base64 fallback.
-async function verifyPinAgainstConfig(pin, cfg) {
-  const saltRaw = String(cfg?.saltBase64 || "").trim();
-  const hashRaw = String(cfg?.hashBase64 || "").trim();
-  const iters = cfg?.iterations || DEFAULT_PBKDF2_ITERATIONS;
-
-  // 1. Primary: Android CirclePinCrypto lowercase hex format (32-char salt, 64-char hash)
-  const hexSalt = hexToBytes(saltRaw);
-  const hexHash = hexToBytes(hashRaw);
-  if (hexSalt && hexHash && hexHash.length === 32) {
-    const derived = await derivePbkdf2Sha256(pin, hexSalt, iters);
-    if (constantTimeEqual(hexHash, derived)) {
-      return { matched: true, format: "hex", saltBytes: hexSalt, hashBytes: hexHash };
-    }
-  }
-
-  // 2. Fallback: standard Base64 format (in case an earlier web session wrote Base64)
-  try {
-    const b64Salt = base64ToBytes(saltRaw);
-    const b64Hash = base64ToBytes(hashRaw);
-    if (b64Salt.length >= 8 && b64Hash.length === 32) {
-      const derived = await derivePbkdf2Sha256(pin, b64Salt, iters);
-      if (constantTimeEqual(b64Hash, derived)) {
-        return { matched: true, format: "base64", saltBytes: b64Salt, hashBytes: b64Hash };
-      }
-    }
-  } catch (_) {}
-
-  return { matched: false, format: "none", saltBytes: null, hashBytes: null };
-}
-
 function constantTimeEqual(a, b) {
   if (!a || !b || a.length !== b.length) return false;
   let diff = 0;
@@ -113,6 +87,36 @@ async function derivePbkdf2Sha256(pin, saltBytes, iterations) {
   return new Uint8Array(bits);
 }
 
+// Android CirclePinCrypto stores 16-byte salt as 32-char lowercase hex and 32-byte hash as 64-char lowercase hex
+// inside fields named saltBase64/hashBase64. Support hex (primary, Android-compatible) plus legacy Base64 fallback.
+async function verifyPinAgainstConfig(pin, cfg) {
+  const saltRaw = String(cfg?.saltBase64 || "").trim();
+  const hashRaw = String(cfg?.hashBase64 || "").trim();
+  const iters = cfg?.iterations || DEFAULT_PBKDF2_ITERATIONS;
+
+  const hexSalt = hexToBytes(saltRaw);
+  const hexHash = hexToBytes(hashRaw);
+  if (hexSalt && hexHash && hexHash.length === 32) {
+    const derived = await derivePbkdf2Sha256(pin, hexSalt, iters);
+    if (constantTimeEqual(hexHash, derived)) {
+      return { matched: true, format: "hex", saltBytes: hexSalt, hashBytes: hexHash };
+    }
+  }
+
+  try {
+    const b64Salt = base64ToBytes(saltRaw);
+    const b64Hash = base64ToBytes(hashRaw);
+    if (b64Salt.length >= 8 && b64Hash.length === 32) {
+      const derived = await derivePbkdf2Sha256(pin, b64Salt, iters);
+      if (constantTimeEqual(b64Hash, derived)) {
+        return { matched: true, format: "base64", saltBytes: b64Salt, hashBytes: b64Hash };
+      }
+    }
+  } catch (_) {}
+
+  return { matched: false, format: "none", saltBytes: null, hashBytes: null };
+}
+
 function validateNewPin(pin) {
   const p = String(pin || "").trim();
   if (!/^\d{4,6}$/.test(p)) return "PIN must be 4 to 6 digits.";
@@ -130,15 +134,44 @@ export function createAdminDashboardController(ctx) {
   const adminState = {
     unsubs: [],
     subTab: "overview",
+    payoutFilter: "OPEN",
+    playFilter: "",
+    userFilter: "",
     vaultConfig: null,
     vaultLoaded: false,
     vaultUnlocked: false,
-    withdrawals: [],
-    usersCount: 0,
-    businesses: [],
-    suggestions: [],
+    // Collections matching Android AdminRepository.kt (1:1)
+    announcements: [],
+    posts: [],
+    stories: [],
     postReports: [],
-    businessReports: []
+    reels: [],
+    playMedia: [],
+    playContentRequests: [],
+    businesses: [],
+    businessVerifications: [],
+    houseHelpVerifications: [],
+    businessReports: [],
+    adConfig: { adsEnabled: true, feedInterval: 6, storiesInterval: 5 },
+    adCampaigns: [],
+    adReports: [],
+    tournaments: [],
+    footballClubs: [],
+    friendlyMatches: [],
+    heartsReports: [],
+    heartsProfiles: [],
+    suggestions: [],
+    circleNotes: [],
+    messageReports: [],
+    profiles: [],
+    deletionRequests: [],
+    profileReports: [],
+    withdrawals: [],
+    wallets: [],
+    payments: [],
+    bankSettlements: [],
+    payoutAgents: [],
+    payoutAuditLogs: []
   };
 
   function cleanup() {
@@ -160,6 +193,9 @@ export function createAdminDashboardController(ctx) {
       return;
     }
 
+    const ownerEmailEl = $("admin-owner-email");
+    if (ownerEmailEl) ownerEmailEl.textContent = `Official Owner • ${state.user?.email || ""}`;
+
     if (adminState.vaultUnlocked) {
       gate.classList.add("hidden");
       body.classList.remove("hidden");
@@ -176,7 +212,7 @@ export function createAdminDashboardController(ctx) {
 
     if (!adminState.vaultLoaded) {
       if (titleEl) titleEl.textContent = "Checking your saved Admin PIN…";
-      if (descEl) descEl.textContent = "Syncing your CIRCLE Admin Vault PIN (PIN-only on PC — no fingerprint required).";
+      if (descEl) descEl.textContent = "Syncing your CIRCLE Admin Vault PIN (PIN-only on PC & iPhone — no fingerprint required).";
       if (confirmWrap) confirmWrap.classList.add("hidden");
       if (submitBtn) submitBtn.disabled = true;
       return;
@@ -191,12 +227,12 @@ export function createAdminDashboardController(ctx) {
 
     if (hasCloudPin) {
       if (titleEl) titleEl.textContent = "Enter Your Saved Admin PIN";
-      if (descEl) descEl.textContent = "PC & Web unlock uses your saved CIRCLE Admin Vault PIN directly (no fingerprint sensor needed).";
+      if (descEl) descEl.textContent = "Same saved PIN you set on Android — PIN-only unlock on PC & iPhone (no fingerprint needed).";
       if (confirmWrap) confirmWrap.classList.add("hidden");
-      if (submitBtn) submitBtn.textContent = "Unlock Admin Dashboard";
+      if (submitBtn) submitBtn.textContent = "Unlock Admin Console";
     } else {
       if (titleEl) titleEl.textContent = "Set Your CIRCLE Admin Vault PIN";
-      if (descEl) descEl.textContent = "Create a 4–6 digit Admin PIN. It syncs safely to your account for both Android and PC/iPhone (no fingerprint needed on PC).";
+      if (descEl) descEl.textContent = "Create a 4–6 digit Admin PIN. It syncs safely across Android, PC & iPhone.";
       if (confirmWrap) confirmWrap.classList.remove("hidden");
       if (submitBtn) submitBtn.textContent = "Save PIN & Unlock";
     }
@@ -215,6 +251,24 @@ export function createAdminDashboardController(ctx) {
       adminState.vaultLoaded = true;
       updateVaultGateVisibility();
     }
+  }
+
+  async function saveNewPinHash(pin) {
+    const saltBytes = new Uint8Array(16);
+    crypto.getRandomValues(saltBytes);
+    const derived = await derivePbkdf2Sha256(pin, saltBytes, DEFAULT_PBKDF2_ITERATIONS);
+    const newConfig = {
+      ownerUid: state.user.uid,
+      saltBase64: bytesToHex(saltBytes),
+      hashBase64: bytesToHex(derived),
+      iterations: DEFAULT_PBKDF2_ITERATIONS,
+      biometricRequired: adminState.vaultConfig?.biometricRequired !== false,
+      failedAttempts: 0,
+      lockoutUntilMs: 0,
+      updatedAt: serverTimestamp()
+    };
+    await setDoc(doc(db, "admin_vault_config", "owner"), newConfig);
+    adminState.vaultConfig = { ...newConfig, updatedAt: Date.now() };
   }
 
   async function handlePinGateSubmit(e) {
@@ -252,9 +306,7 @@ export function createAdminDashboardController(ctx) {
         }
 
         const verifyRes = await verifyPinAgainstConfig(pin, cfg);
-
         if (verifyRes.matched) {
-          // Always normalize stored format to Android CirclePinCrypto lowercase hex & clear lockout/failures
           const syncedSalt = verifyRes.format === "hex" ? cfg.saltBase64 : bytesToHex(verifyRes.saltBytes);
           const syncedHash = verifyRes.format === "hex" ? cfg.hashBase64 : bytesToHex(verifyRes.hashBytes);
           const resetCfg = {
@@ -274,7 +326,7 @@ export function createAdminDashboardController(ctx) {
           adminState.vaultUnlocked = true;
           updateVaultGateVisibility();
           startAdminDataListeners();
-          showToast("Admin Dashboard unlocked with your saved PIN!");
+          showToast("CIRCLE Admin Console unlocked!");
         } else {
           const nextFails = Number(cfg.failedAttempts || 0) + 1;
           const nextLock = nextFails >= PIN_MAX_ATTEMPTS ? (nowMs + PIN_LOCKOUT_MS) : 0;
@@ -311,29 +363,13 @@ export function createAdminDashboardController(ctx) {
           errEl.classList.remove("hidden");
           return;
         }
-
-        const saltBytes = new Uint8Array(16);
-        crypto.getRandomValues(saltBytes);
-        const derived = await derivePbkdf2Sha256(pin, saltBytes, DEFAULT_PBKDF2_ITERATIONS);
-        // Save in lowercase hex matching Android CirclePinCrypto so Android & PC stay 100% synced
-        const newConfig = {
-          ownerUid: state.user.uid,
-          saltBase64: bytesToHex(saltBytes),
-          hashBase64: bytesToHex(derived),
-          iterations: DEFAULT_PBKDF2_ITERATIONS,
-          biometricRequired: false,
-          failedAttempts: 0,
-          lockoutUntilMs: 0,
-          updatedAt: serverTimestamp()
-        };
-        await setDoc(doc(db, "admin_vault_config", "owner"), newConfig);
-        adminState.vaultConfig = newConfig;
+        await saveNewPinHash(pin);
         if (pinInput) pinInput.value = "";
         if (confirmInput) confirmInput.value = "";
         adminState.vaultUnlocked = true;
         updateVaultGateVisibility();
         startAdminDataListeners();
-        showToast("Admin PIN saved & Dashboard unlocked!");
+        showToast("Admin PIN saved & synced across Android, PC & iPhone!");
       }
     } catch (err) {
       errEl.textContent = err?.message || "Could not verify PIN. Please try again.";
@@ -343,12 +379,60 @@ export function createAdminDashboardController(ctx) {
     }
   }
 
+  async function handleChangeVaultPin(e) {
+    e.preventDefault();
+    if (!state.isAdmin || !adminState.vaultUnlocked) return;
+    const curInp = $("admin-change-pin-current");
+    const newInp = $("admin-change-pin-new");
+    const confInp = $("admin-change-pin-confirm");
+    const errEl = $("admin-change-pin-error");
+    const btn = $("admin-change-pin-submit");
+    errEl.classList.add("hidden");
+
+    const curPin = String(curInp?.value || "").trim();
+    const newPin = String(newInp?.value || "").trim();
+    const confPin = String(confInp?.value || "").trim();
+
+    const valErr = validateNewPin(newPin);
+    if (valErr) {
+      errEl.textContent = valErr;
+      errEl.classList.remove("hidden");
+      return;
+    }
+    if (newPin !== confPin) {
+      errEl.textContent = "New PINs do not match.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+
+    btn.disabled = true;
+    try {
+      if (adminState.vaultConfig?.saltBase64 && adminState.vaultConfig?.hashBase64) {
+        const check = await verifyPinAgainstConfig(curPin, adminState.vaultConfig);
+        if (!check.matched) {
+          errEl.textContent = "Current Admin PIN is incorrect.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+      }
+      await saveNewPinHash(newPin);
+      $("admin-change-pin-form")?.reset();
+      $("admin-vault-settings-modal")?.classList.add("hidden");
+      showToast("Admin Vault PIN updated & synced to Android, PC & iPhone!");
+    } catch (err) {
+      errEl.textContent = err?.message || "Could not update Admin PIN.";
+      errEl.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function lockAdminVault() {
     adminState.unsubs.forEach((fn) => { try { fn(); } catch (_) {} });
     adminState.unsubs = [];
     adminState.vaultUnlocked = false;
     updateVaultGateVisibility();
-    showToast("Admin Vault locked.");
+    showToast("Admin Console locked.");
   }
 
   function subscribeAdminData() {
@@ -357,57 +441,69 @@ export function createAdminDashboardController(ctx) {
     loadVaultConfig();
   }
 
+  function watchCollection(colName, key, maxDocs = 80, sortField = "createdAt") {
+    try {
+      const unsub = onSnapshot(
+        query(collection(db, colName), limit(maxDocs)),
+        (snap) => {
+          adminState[key] = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => tsToMs(b[sortField]) - tsToMs(a[sortField]));
+          renderAdminDashboard();
+        },
+        () => {}
+      );
+      adminState.unsubs.push(unsub);
+    } catch (_) {}
+  }
+
   function startAdminDataListeners() {
     adminState.unsubs.forEach((fn) => { try { fn(); } catch (_) {} });
     adminState.unsubs = [];
     if (!state.isAdmin || !state.user || !adminState.vaultUnlocked) return;
 
-    adminState.unsubs.push(
-      onSnapshot(query(collection(db, "withdrawal_requests"), limit(80)), (snap) => {
-        adminState.withdrawals = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
-        renderAdminDashboard();
-      }, () => {})
-    );
-    adminState.unsubs.push(
-      onSnapshot(query(collection(db, "publicProfiles"), limit(500)), (snap) => {
-        adminState.usersCount = snap.size;
-        renderAdminDashboard();
-      }, () => {})
-    );
-    adminState.unsubs.push(
-      onSnapshot(query(collection(db, "businesses"), limit(80)), (snap) => {
-        adminState.businesses = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
-        renderAdminDashboard();
-      }, () => {})
-    );
-    adminState.unsubs.push(
-      onSnapshot(query(collection(db, "userSuggestions"), limit(60)), (snap) => {
-        adminState.suggestions = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
-        renderAdminDashboard();
-      }, () => {})
-    );
-    adminState.unsubs.push(
-      onSnapshot(query(collection(db, "postReports"), limit(40)), (snap) => {
-        adminState.postReports = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
-        renderAdminDashboard();
-      }, () => {})
-    );
-    adminState.unsubs.push(
-      onSnapshot(query(collection(db, "businessReports"), limit(40)), (snap) => {
-        adminState.businessReports = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => tsToMs(b.createdAt) - tsToMs(a.createdAt));
-        renderAdminDashboard();
-      }, () => {})
-    );
+    // 1:1 Collections from Android AdminRepository.kt
+    watchCollection("app_announcements", "announcements", 40);
+    watchCollection("posts", "posts", 60);
+    watchCollection("stories", "stories", 40);
+    watchCollection("postReports", "postReports", 50);
+    watchCollection("playReels", "reels", 60);
+    watchCollection("playMedia", "playMedia", 120);
+    watchCollection("playContentRequests", "playContentRequests", 50);
+    watchCollection("businesses", "businesses", 80);
+    watchCollection("businessVerification", "businessVerifications", 50);
+    watchCollection("houseHelpVerifications", "houseHelpVerifications", 50);
+    watchCollection("businessReports", "businessReports", 50);
+    watchCollection("advertisingCampaigns", "adCampaigns", 60);
+    watchCollection("adReports", "adReports", 40);
+    watchCollection("officialTournaments", "tournaments", 40);
+    watchCollection("footballClubs", "footballClubs", 50);
+    watchCollection("friendlyMatches", "friendlyMatches", 60);
+    watchCollection("heartsReports", "heartsReports", 40);
+    watchCollection("heartsProfiles", "heartsProfiles", 60);
+    watchCollection("userSuggestions", "suggestions", 60);
+    watchCollection("circleNotes", "circleNotes", 40);
+    watchCollection("messageReports", "messageReports", 40);
+    watchCollection("publicProfiles", "profiles", 300, "updatedAt");
+    watchCollection("accountDeletionRequests", "deletionRequests", 40);
+    watchCollection("profileReports", "profileReports", 40);
+    watchCollection("withdrawal_requests", "withdrawals", 100);
+    watchCollection("user_wallets", "wallets", 200, "updatedAt");
+    watchCollection("payment_requests", "payments", 150);
+    watchCollection("admin_bank_settlements", "bankSettlements", 60);
+    watchCollection("payout_agents", "payoutAgents", 40);
+    watchCollection("payout_audit_logs", "payoutAuditLogs", 100);
+
+    try {
+      adminState.unsubs.push(
+        onSnapshot(doc(db, "adDeliveryConfig", "default"), (snap) => {
+          if (snap.exists()) {
+            adminState.adConfig = snap.data();
+            renderAdminDashboard();
+          }
+        }, () => {})
+      );
+    } catch (_) {}
 
     prefillReleaseForm();
     renderAdminDashboard();
@@ -428,6 +524,173 @@ export function createAdminDashboardController(ctx) {
   }
 
   // ============================================================
+  // SHARED ADMIN MUTATION ACTIONS
+  // ============================================================
+  async function updateDocFields(colName, docId, fields, successMsg) {
+    try {
+      await updateDoc(doc(db, colName, docId), { ...fields, updatedAt: serverTimestamp() });
+      if (successMsg) showToast(successMsg);
+    } catch (err) {
+      showToast(err?.message || "Action failed.");
+    }
+  }
+
+  async function deleteDocByPath(colName, docId, successMsg) {
+    try {
+      await deleteDoc(doc(db, colName, docId));
+      if (successMsg) showToast(successMsg);
+    } catch (err) {
+      showToast(err?.message || "Could not delete item.");
+    }
+  }
+
+  async function updateReportStatus(colName, docId, status) {
+    await updateDocFields(colName, docId, {
+      status,
+      reviewedByUid: state.user.uid,
+      reviewedByEmail: state.user.email || ""
+    }, `Report marked ${status}.`);
+  }
+
+  async function decideVerification(ver, decision) {
+    try {
+      const colName = ver._kind === "HOUSE_HELP" ? "houseHelpVerifications" : "businessVerification";
+      await updateDoc(doc(db, colName, ver.id), {
+        status: decision,
+        reviewedByUid: state.user.uid,
+        reviewedAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      if (ver._kind === "BUSINESS" && ver.businessId) {
+        await updateDoc(doc(db, "businesses", ver.businessId), {
+          verificationStatus: decision === "APPROVED" ? "VERIFIED" : "REJECTED",
+          updatedAt: serverTimestamp()
+        }).catch(() => {});
+      } else if (ver._kind === "HOUSE_HELP" && (ver.profileId || ver.userId)) {
+        await updateDoc(doc(db, "houseHelpProfiles", ver.profileId || ver.userId), {
+          verificationStatus: decision === "APPROVED" ? "VERIFIED" : "REJECTED",
+          verified: decision === "APPROVED",
+          updatedAt: serverTimestamp()
+        }).catch(() => {});
+      }
+      showToast(`Verification ${decision.toLowerCase()}.`);
+    } catch (err) {
+      showToast(err?.message || "Could not update verification.");
+    }
+  }
+
+  async function addBusinessCategory(name, type) {
+    try {
+      await addDoc(collection(db, "businessCategories"), {
+        name,
+        type,
+        active: true,
+        createdByUid: state.user.uid,
+        createdAt: serverTimestamp()
+      });
+      showToast(`Category "${name}" added!`);
+    } catch (err) {
+      showToast(err?.message || "Could not add category.");
+    }
+  }
+
+  async function saveAdDeliveryConfig(cfg) {
+    try {
+      await setDoc(doc(db, "adDeliveryConfig", "default"), {
+        ...cfg,
+        updatedByUid: state.user.uid,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      showToast("Ad delivery settings saved!");
+    } catch (err) {
+      showToast(err?.message || "Could not save ad settings.");
+    }
+  }
+
+  async function createOfficialTournament(data) {
+    try {
+      await addDoc(collection(db, "officialTournaments"), {
+        ...data,
+        status: "OPEN",
+        official: true,
+        createdByUid: state.user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      showToast(`Tournament "${data.title}" published!`);
+    } catch (err) {
+      showToast(err?.message || "Could not create tournament.");
+    }
+  }
+
+  async function recordBankSettlement(amountKsh, reference) {
+    if (!amountKsh || amountKsh <= 0) {
+      showToast("Enter a valid KSh amount.");
+      return;
+    }
+    try {
+      await addDoc(collection(db, "admin_bank_settlements"), {
+        amountKsh,
+        reference,
+        recordedByUid: state.user.uid,
+        recordedByEmail: state.user.email || "",
+        createdAt: serverTimestamp()
+      });
+      showToast(`Bank settlement of KSh ${amountKsh.toLocaleString()} recorded!`);
+    } catch (err) {
+      showToast(err?.message || "Could not record settlement.");
+    }
+  }
+
+  async function addPayoutAgent(email, name) {
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    if (!cleanEmail.includes("@")) {
+      showToast("Enter a valid email address.");
+      return;
+    }
+    try {
+      await addDoc(collection(db, "payout_agents"), {
+        email: cleanEmail,
+        name: name || cleanEmail,
+        role: "PAYOUT_AGENT",
+        active: true,
+        addedByUid: state.user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      showToast(`Payout agent ${cleanEmail} added!`);
+    } catch (err) {
+      showToast(err?.message || "Could not add payout agent.");
+    }
+  }
+
+  function exportAuditLogsCsv() {
+    const rows = [["Date", "Action", "Amount_KSh", "Actor_Email", "Withdrawal_ID", "Note"]];
+    adminState.payoutAuditLogs.forEach((log) => {
+      const dt = tsToMs(log.createdAt) ? new Date(tsToMs(log.createdAt)).toISOString() : "";
+      rows.push([
+        dt,
+        String(log.action || ""),
+        String(log.amountKsh || 0),
+        String(log.actorEmail || log.actorUid || ""),
+        String(log.withdrawalId || ""),
+        String(log.note || "")
+      ]);
+    });
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `circle-payout-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    showToast("Payout Audit CSV exported!");
+  }
+
+  // ============================================================
   // PAYOUT DESK ACTIONS (Zero-Trust Firestore Rules Compliant)
   // ============================================================
   async function claimWithdrawal(wd) {
@@ -444,7 +707,7 @@ export function createAdminDashboardController(ctx) {
         actorEmail: state.user.email || "",
         amountKsh: Number(wd.amountKsh || 0),
         action: "CLAIMED",
-        note: "Claimed on PC/Web Admin Dashboard",
+        note: "Claimed on PC/Web Admin Console",
         createdAt: serverTimestamp()
       }).catch(() => {});
       showToast("Withdrawal claimed for payout.");
@@ -565,7 +828,7 @@ export function createAdminDashboardController(ctx) {
         actorEmail: state.user.email || "",
         amountKsh,
         action: "REJECTED_REFUNDED",
-        note: "Declined on Web Admin Dashboard",
+        note: "Declined on Web Admin Console",
         createdAt: serverTimestamp()
       });
       await batch.commit();
@@ -663,20 +926,49 @@ export function createAdminDashboardController(ctx) {
     }
   }
 
-  async function updateBusinessVerification(biz, nextStatus) {
-    try {
-      await updateDoc(doc(db, "businesses", biz.id), {
-        verificationStatus: nextStatus,
-        updatedAt: serverTimestamp()
-      });
-      showToast(`${biz.name} marked ${nextStatus}.`);
-    } catch (err) {
-      showToast(err?.message || "Could not update business status.");
-    }
+  // ============================================================
+  // LIVE BADGE COUNTS ON ALL 13 ANDROID TABS
+  // ============================================================
+  function updateTabBadges() {
+    const counts = {
+      posts: adminState.postReports.filter(isReportOpen).length,
+      play: adminState.playContentRequests.filter((r) => isPendingStatus(r.status)).length,
+      business:
+        adminState.businessVerifications.filter((v) => isPendingStatus(v.status)).length +
+        adminState.houseHelpVerifications.filter((v) => isPendingStatus(v.status)).length +
+        adminState.businessReports.filter(isReportOpen).length,
+      ads:
+        adminState.adCampaigns.filter((c) => isPendingStatus(c.status)).length +
+        adminState.adReports.filter(isReportOpen).length,
+      gaming: adminState.friendlyMatches.filter((m) => String(m.status || "").toUpperCase() === "DISPUTED").length,
+      hearts: adminState.heartsReports.filter(isReportOpen).length,
+      messages:
+        adminState.suggestions.filter((s) => !s.read && String(s.status || "NEW").toUpperCase() === "NEW").length +
+        adminState.messageReports.filter(isReportOpen).length,
+      users:
+        adminState.deletionRequests.filter((d) => isPendingStatus(d.status)).length +
+        adminState.profileReports.filter(isReportOpen).length,
+      financial: adminState.withdrawals.filter((w) => w.status === "PENDING_VERIFICATION" || w.status === "PROCESSING").length
+    };
+
+    Object.entries(counts).forEach(([tabKey, n]) => {
+      const badge = $(`adm-badge-${tabKey}`);
+      if (!badge) return;
+      badge.textContent = n > 99 ? "99+" : String(n);
+      badge.classList.toggle("hidden", n <= 0);
+    });
+  }
+
+  function jumpToTab(tabKey) {
+    adminState.subTab = tabKey || "overview";
+    document.querySelectorAll("#admin-subtabs .adm-tab-chip").forEach((p) => {
+      p.classList.toggle("active", p.dataset.sub === adminState.subTab);
+    });
+    renderAdminDashboard();
   }
 
   // ============================================================
-  // RENDER ADMIN DASHBOARD
+  // RENDER ADMIN CONSOLE (1:1 WITH ANDROID AdminConsoleScreen.kt)
   // ============================================================
   function renderAdminDashboard() {
     if (!state.isAdmin || !adminState.vaultUnlocked) return;
@@ -684,161 +976,65 @@ export function createAdminDashboardController(ctx) {
     if (!container) return;
     clearNode(container);
 
-    const pendingWd = adminState.withdrawals.filter((w) => w.status === "PENDING_VERIFICATION" || w.status === "PROCESSING");
-    const pendingKsh = pendingWd.reduce((acc, w) => acc + Number(w.amountKsh || 0), 0);
-    const openReports = adminState.postReports.length + adminState.businessReports.length;
-
-    const kpiGrid = el("div", "kpi-grid");
-    [
-      ["Members", String(adminState.usersCount)],
-      ["CIRCLE Play Titles", String(state.mediaItems.length)],
-      ["Reels & Posts", String(state.reels.length + state.posts.length)],
-      ["Businesses", String(adminState.businesses.length)],
-      ["Pending Payouts", `${pendingWd.length} (KSh ${pendingKsh.toLocaleString()})`],
-      ["Reports & Suggestions", `${openReports} / ${adminState.suggestions.length}`]
-    ].forEach(([label, value]) => {
-      const box = el("div", "stat-box kpi-box");
-      box.appendChild(el("strong", "", value));
-      box.appendChild(el("span", "", label));
-      kpiGrid.appendChild(box);
-    });
-    container.appendChild(kpiGrid);
-
-    const sub = adminState.subTab;
-    if (sub === "overview" || sub === "payouts") {
-      const card = el("div", "card hub-section-card");
-      card.appendChild(el("h3", "", `Manual M-PESA Payout Desk (${pendingWd.length} pending)`));
-      if (adminState.withdrawals.length === 0) {
-        card.appendChild(el("div", "empty-state", "No withdrawal requests yet."));
-      } else {
-        const stack = el("div", "hub-stack");
-        adminState.withdrawals.slice(0, 30).forEach((wd) => {
-          const isOpen = wd.status === "PENDING_VERIFICATION" || wd.status === "PROCESSING";
-          const row = el("div", "hub-row-card admin-payout-row");
-          const left = el("div");
-          left.appendChild(el("div", "strong small", `KSh ${Number(wd.amountKsh || 0).toLocaleString()} → ${wd.destinationPhone || wd.maskedDestination}`));
-          left.appendChild(el("div", "tiny muted", `${wd.userDisplayName || wd.userEmail || wd.userId} • ${wd.status} • ${formatTimeAgo(tsToMs(wd.createdAt))}`));
-          if (wd.mpesaReceiptNumber) left.appendChild(el("div", "tiny", `Receipt: ${wd.mpesaReceiptNumber}`));
-          row.appendChild(left);
-
-          const actions = el("div", "hub-row-actions");
-          if (isOpen) {
-            if (wd.status === "PENDING_VERIFICATION") {
-              const claimBtn = el("button", "btn btn-soft btn-xs", "Claim");
-              claimBtn.type = "button";
-              claimBtn.addEventListener("click", () => claimWithdrawal(wd));
-              actions.appendChild(claimBtn);
-            }
-            const receiptInput = el("input", "input input-xs");
-            receiptInput.type = "text";
-            receiptInput.placeholder = "M-PESA Receipt";
-            receiptInput.maxLength = 20;
-            actions.appendChild(receiptInput);
-
-            const payBtn = el("button", "btn btn-green btn-xs", "Confirm Paid");
-            payBtn.type = "button";
-            payBtn.addEventListener("click", () => confirmWithdrawalPaid(wd, receiptInput.value));
-            actions.appendChild(payBtn);
-
-            const rejBtn = el("button", "btn btn-danger btn-xs", "Decline & Refund");
-            rejBtn.type = "button";
-            rejBtn.addEventListener("click", () => declineWithdrawalAndRefund(wd));
-            actions.appendChild(rejBtn);
-          } else {
-            actions.appendChild(el("span", wd.status === "COMPLETED" ? "chip chip-green" : "chip chip-violet", wd.status));
-          }
-          row.appendChild(actions);
-          stack.appendChild(row);
-        });
-        card.appendChild(stack);
-      }
-      container.appendChild(card);
-    }
-
-    if (sub === "businesses") {
-      const card = el("div", "card hub-section-card");
-      card.appendChild(el("h3", "", "Business Verification & Directory"));
-      if (adminState.businesses.length === 0) {
-        card.appendChild(el("div", "empty-state", "No businesses registered yet."));
-      } else {
-        const stack = el("div", "hub-stack");
-        adminState.businesses.forEach((b) => {
-          const row = el("div", "hub-row-card");
-          const left = el("div");
-          left.appendChild(el("div", "strong small", `${b.name || "Business"} (${b.category || "SHOP"})`));
-          left.appendChild(el("div", "tiny muted", `Status: ${b.verificationStatus || "NOT_SUBMITTED"} • ${b.location || ""}`));
-          row.appendChild(left);
-          const actions = el("div", "hub-row-actions");
-          if (b.verificationStatus !== "VERIFIED") {
-            const vBtn = el("button", "btn btn-green btn-xs", "Verify ✓");
-            vBtn.type = "button";
-            vBtn.addEventListener("click", () => updateBusinessVerification(b, "VERIFIED"));
-            actions.appendChild(vBtn);
-          } else {
-            actions.appendChild(el("span", "chip chip-green", "VERIFIED ✓"));
-          }
-          row.appendChild(actions);
-          stack.appendChild(row);
-        });
-        card.appendChild(stack);
-      }
-      container.appendChild(card);
-    }
-
-    if (sub === "reports") {
-      const sugCard = el("div", "card hub-section-card");
-      sugCard.appendChild(el("h3", "", `User Suggestions (${adminState.suggestions.length})`));
-      if (adminState.suggestions.length === 0) {
-        sugCard.appendChild(el("p", "tiny muted", "No suggestions yet."));
-      } else {
-        const stack = el("div", "hub-stack");
-        adminState.suggestions.slice(0, 20).forEach((s) => {
-          const row = el("div", "hub-row-card");
-          row.appendChild(el("div", "small", `${s.title || s.category || "Suggestion"}: ${s.message || s.text || ""}`));
-          row.appendChild(el("span", "tiny muted", formatTimeAgo(tsToMs(s.createdAt))));
-          stack.appendChild(row);
-        });
-        sugCard.appendChild(stack);
-      }
-      container.appendChild(sugCard);
-
-      const repCard = el("div", "card hub-section-card");
-      repCard.appendChild(el("h3", "", `Moderation Reports (${openReports})`));
-      const allReports = [
-        ...adminState.postReports.map((r) => ({ ...r, kind: "POST" })),
-        ...adminState.businessReports.map((r) => ({ ...r, kind: "BUSINESS" }))
-      ];
-      if (allReports.length === 0) {
-        repCard.appendChild(el("p", "tiny muted", "No open moderation reports."));
-      } else {
-        const stack = el("div", "hub-stack");
-        allReports.slice(0, 25).forEach((r) => {
-          const row = el("div", "hub-row-card");
-          row.appendChild(el("div", "small", `[${r.kind}] ${r.reason || r.details || "Report"}`));
-          row.appendChild(el("span", "chip chip-gold", r.status || "OPEN"));
-          stack.appendChild(row);
-        });
-        repCard.appendChild(stack);
-      }
-      container.appendChild(repCard);
-    }
+    updateTabBadges();
 
     const releasePanel = $("admin-release-panel");
     if (releasePanel) {
-      releasePanel.classList.toggle("hidden", sub !== "releases" && sub !== "overview");
-      prefillReleaseForm();
+      releasePanel.classList.toggle("hidden", adminState.subTab !== "broadcasts");
+      if (adminState.subTab === "broadcasts") prefillReleaseForm();
     }
+
+    renderAdminActiveTab(container, {
+      adminState,
+      state,
+      el,
+      tsToMs,
+      formatTimeAgo,
+      showToast,
+      actions: {
+        jumpToTab,
+        rerender: renderAdminDashboard,
+        updateDocFields,
+        deleteDocByPath,
+        updateReportStatus,
+        decideVerification,
+        addBusinessCategory,
+        saveAdDeliveryConfig,
+        createOfficialTournament,
+        recordBankSettlement,
+        addPayoutAgent,
+        exportAuditLogsCsv,
+        claimWithdrawal,
+        confirmWithdrawalPaid,
+        declineWithdrawalAndRefund
+      }
+    });
   }
 
   function bindEvents() {
     $("admin-pin-form")?.addEventListener("submit", handlePinGateSubmit);
     $("btn-lock-admin-vault")?.addEventListener("click", lockAdminVault);
+    $("btn-refresh-admin")?.addEventListener("click", () => {
+      if (!adminState.vaultUnlocked) return;
+      startAdminDataListeners();
+      showToast("Admin Console refreshed!");
+    });
+    $("btn-open-vault-settings")?.addEventListener("click", () => {
+      $("admin-change-pin-error")?.classList.add("hidden");
+      $("admin-vault-settings-modal")?.classList.remove("hidden");
+    });
+    $("admin-vault-settings-close")?.addEventListener("click", () => {
+      $("admin-vault-settings-modal")?.classList.add("hidden");
+    });
+    $("admin-vault-settings-modal")?.addEventListener("click", (e) => {
+      if (e.target === $("admin-vault-settings-modal")) $("admin-vault-settings-modal")?.classList.add("hidden");
+    });
+    $("admin-change-pin-form")?.addEventListener("submit", handleChangeVaultPin);
+
     $("admin-subtabs")?.addEventListener("click", (e) => {
-      const btn = e.target.closest(".pill");
+      const btn = e.target.closest(".adm-tab-chip");
       if (!btn) return;
-      adminState.subTab = btn.dataset.sub || "overview";
-      document.querySelectorAll("#admin-subtabs .pill").forEach((p) => p.classList.toggle("active", p === btn));
-      renderAdminDashboard();
+      jumpToTab(btn.dataset.sub || "overview");
     });
     $("admin-rel-form")?.addEventListener("submit", handlePublishRelease);
     $("admin-bc-form")?.addEventListener("submit", handleSendBroadcast);

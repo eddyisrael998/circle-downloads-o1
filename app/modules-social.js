@@ -12,6 +12,7 @@ import {
   getDocs,
   writeBatch,
   increment,
+  arrayUnion,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
@@ -83,6 +84,9 @@ export function createSocialHubController(ctx) {
     watchRoomUnsub: null,
     watchChatUnsub: null,
     watchMessages: [],
+    watchChatSeeded: false,
+    watchLastMsgId: "",
+    watchChatToastTimer: null,
     watchLocalStream: null,
     watchFacingMode: "user",
     watchCamOn: false,
@@ -1271,9 +1275,85 @@ export function createSocialHubController(ctx) {
     }
   }
 
+  function showWatchChatToast(senderName, text) {
+    const toastEl = $("wp-chat-toast");
+    if (!toastEl || !text) return;
+    toastEl.textContent = `💬 ${senderName || "Viewer"}: ${String(text).slice(0, 72)}`;
+    toastEl.classList.remove("hidden");
+    clearTimeout(hubState.watchChatToastTimer);
+    hubState.watchChatToastTimer = setTimeout(() => {
+      toastEl.classList.add("hidden");
+    }, 1250);
+  }
+
+  function renderWatchOnlineInvites() {
+    const bar = $("wp-online-invite-bar");
+    const listEl = $("wp-online-list");
+    const countEl = $("wp-online-count");
+    if (!bar || !listEl) return;
+    const room = hubState.watchRoom;
+    const myUid = state.user?.uid || "";
+    const isHost = Boolean(room && room.hostUserId === myUid);
+    if (!isHost) {
+      bar.classList.add("hidden");
+      return;
+    }
+    bar.classList.remove("hidden");
+    const onlineSet = state.onlineUserIds instanceof Set ? state.onlineUserIds : new Set();
+    const invitedSet = new Set(Array.isArray(room.invitedUserIds) ? room.invitedUserIds : []);
+    const profiles = (Array.isArray(state.allProfiles) ? state.allProfiles : [])
+      .filter((p) => {
+        const id = p.userId || p.id;
+        return id && id !== myUid && onlineSet.has(id);
+      })
+      .slice(0, 20);
+    if (countEl) countEl.textContent = `${profiles.length} online`;
+    clearNode(listEl);
+    if (profiles.length === 0) {
+      listEl.appendChild(el("div", "tiny muted", "No other members online right now — share Room ID or wait for friends to come online."));
+      return;
+    }
+    profiles.forEach((p) => {
+      const targetUid = p.userId || p.id;
+      const alreadyInvited = invitedSet.has(targetUid);
+      const chip = el("button", `wp-online-chip${alreadyInvited ? " invited" : ""}`);
+      chip.type = "button";
+      chip.appendChild(el("span", "online-dot"));
+      chip.appendChild(el("span", "", p.displayName || `@${p.username || "member"}`));
+      chip.appendChild(el("span", "tiny muted", alreadyInvited ? "Invited ✓" : "+ Invite"));
+      chip.disabled = alreadyInvited;
+      chip.addEventListener("click", async () => {
+        try {
+          await updateDoc(doc(db, "playWatchRooms", room.id), {
+            invitedUserIds: arrayUnion(targetUid),
+            updatedAt: serverTimestamp()
+          });
+          await addDoc(collection(db, "notifications"), {
+            recipientId: targetUid,
+            actorId: myUid,
+            actorUsername: state.profile?.username || "host",
+            actorName: state.profile?.displayName || state.user?.displayName || "Host",
+            type: "WATCH_PARTY_INVITE",
+            title: "Watch Party Invite",
+            body: `${state.profile?.displayName || "A friend"} invited you to a Watch Party room (${room.id})`,
+            targetId: room.id,
+            read: false,
+            createdAt: serverTimestamp()
+          }).catch(() => {});
+          showToast(`Invited ${p.displayName || "member"} to Watch Party!`);
+        } catch (err) {
+          showToast(err?.message || "Could not send Watch Party invite.");
+        }
+      });
+      listEl.appendChild(chip);
+    });
+  }
+
   function attachWatchRoom(roomId) {
     if (hubState.watchRoomUnsub) { try { hubState.watchRoomUnsub(); } catch (_) {} }
     if (hubState.watchChatUnsub) { try { hubState.watchChatUnsub(); } catch (_) {} }
+    hubState.watchChatSeeded = false;
+    hubState.watchLastMsgId = "";
     $("wp-room-code-label").textContent = `Room ID: ${roomId}`;
 
     hubState.watchRoomUnsub = onSnapshot(doc(db, "playWatchRooms", roomId), (snap) => {
@@ -1283,6 +1363,7 @@ export function createSocialHubController(ctx) {
       const vid = $("wp-video");
       const isHost = room.hostUserId === state.user?.uid;
       $("wp-sync-now").textContent = isHost ? "📡 Broadcast Sync" : "🔄 Sync to Host";
+      renderWatchOnlineInvites();
       if (!isHost && vid && Number.isFinite(room.positionMs)) {
         const targetSec = (Number(room.positionMs) + (room.isPlaying ? Math.max(0, Date.now() - Number(room.syncUpdatedAtMs || Date.now())) : 0)) / 1000;
         if (Math.abs((vid.currentTime || 0) - targetSec) > 1.8) {
@@ -1294,9 +1375,16 @@ export function createSocialHubController(ctx) {
     }, () => {});
 
     hubState.watchChatUnsub = onSnapshot(collection(db, "playWatchRooms", roomId, "messages"), (snap) => {
-      hubState.watchMessages = snap.docs
+      const sorted = snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .sort((a, b) => tsToMs(a.createdAt) - tsToMs(b.createdAt));
+      hubState.watchMessages = sorted;
+      const latestText = [...sorted].reverse().find((m) => String(m.type || "TEXT").toUpperCase() === "TEXT" && m.text);
+      if (hubState.watchChatSeeded && latestText && latestText.id !== hubState.watchLastMsgId && latestText.senderId !== state.user?.uid) {
+        showWatchChatToast(latestText.senderName || "Viewer", latestText.text);
+      }
+      hubState.watchLastMsgId = latestText ? latestText.id : "";
+      hubState.watchChatSeeded = true;
       renderWatchChat();
     }, () => {});
   }
@@ -1366,7 +1454,12 @@ export function createSocialHubController(ctx) {
   function closeWatchParty() {
     if (hubState.watchRoomUnsub) { try { hubState.watchRoomUnsub(); } catch (_) {} hubState.watchRoomUnsub = null; }
     if (hubState.watchChatUnsub) { try { hubState.watchChatUnsub(); } catch (_) {} hubState.watchChatUnsub = null; }
+    clearTimeout(hubState.watchChatToastTimer);
+    $("wp-chat-toast")?.classList.add("hidden");
+    $("wp-online-invite-bar")?.classList.add("hidden");
     hubState.watchRoom = null;
+    hubState.watchChatSeeded = false;
+    hubState.watchLastMsgId = "";
     stopWatchLocalMedia();
     const vid = $("wp-video");
     if (vid) { try { vid.pause(); vid.removeAttribute("src"); } catch (_) {} }
@@ -1462,6 +1555,7 @@ export function createSocialHubController(ctx) {
     cleanup,
     openWatchPartyForMedia,
     closeWatchParty,
+    renderWatchOnlineInvites,
     renderGamingHub,
     renderBusinessHub,
     renderHeartsHub,
