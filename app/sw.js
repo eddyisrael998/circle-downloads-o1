@@ -1,4 +1,4 @@
-const CACHE_NAME = "circle-pwa-shell-v16";
+const CACHE_NAME = "circle-pwa-shell-v18";
 const SHELL_ASSETS = [
   "/app/",
   "/app/index.html",

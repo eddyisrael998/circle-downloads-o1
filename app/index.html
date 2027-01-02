@@ -473,6 +473,7 @@
 
         <div class="filter-pills" id="play-filter-pills">
           <button class="pill active" data-cat="ALL" type="button">All</button>
+          <button class="pill" data-cat="MY_LIST" type="button">★ My List</button>
           <button class="pill" data-cat="MOVIES" type="button">Movies</button>
           <button class="pill" data-cat="SERIES" type="button">Series</button>
           <button class="pill" data-cat="CASUAL_VIDEOS" type="button">Casual Videos (Free)</button>
@@ -1204,6 +1205,7 @@
         </div>
         <div class="modal-header-actions">
           <span id="player-preview-pill" class="chip chip-gold hidden">Free Preview • 3:00 left</span>
+          <button id="player-mylist-btn" class="btn btn-soft btn-xs" type="button">＋ My List</button>
           <button id="player-edit-btn" class="btn btn-soft btn-xs hidden" type="button">✏️ Edit / Update</button>
           <button id="player-watch-party-btn" class="btn btn-soft btn-xs hidden" type="button">👥 Watch Party</button>
           <button id="player-trailer-btn" class="btn btn-red btn-xs hidden" type="button">▶ Official Trailer</button>
@@ -1254,6 +1256,10 @@
       <div id="series-episodes-section" class="episodes-section hidden">
         <h4>Episodes</h4>
         <div id="series-episodes-list" class="episodes-grid"></div>
+      </div>
+      <div id="player-upnext-section" class="upnext-section hidden">
+        <h4>Up Next &amp; More on CIRCLE Play</h4>
+        <div id="player-upnext-list" class="upnext-grid"></div>
       </div>
     </div>
   </div>
@@ -1323,6 +1329,11 @@
         ></iframe>
       </div>
       <div id="trailer-synopsis" class="player-desc muted small"></div>
+      <div id="trailer-actions-row" class="trailer-actions-row hidden">
+        <button id="trailer-play-movie-btn" class="btn btn-primary" type="button">▶ Play Movie Now</button>
+        <button id="trailer-mylist-btn" class="btn btn-soft" type="button">＋ My List</button>
+        <button id="trailer-unlock-btn" class="btn btn-gold hidden" type="button">Unlock with M-PESA</button>
+      </div>
     </div>
   </div>
 

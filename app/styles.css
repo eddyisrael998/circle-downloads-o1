@@ -2041,6 +2041,150 @@ body[data-appearance="light"] .ny-countdown-card {
   text-align: left;
   cursor: pointer;
 }
+.creator-own-pill {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+}
+.media-mylist-btn {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(10, 10, 15, 0.78);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.media-mylist-btn:hover { transform: scale(1.08); background: rgba(229, 9, 20, 0.9); }
+.media-mylist-btn.saved {
+  background: rgba(22, 163, 74, 0.92);
+  border-color: rgba(134, 239, 172, 0.85);
+}
+.play-shelf-section {
+  margin: 18px 0 22px;
+}
+.play-shelf-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.play-shelf-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+}
+.cw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+.cw-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.cw-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(229, 9, 20, 0.7);
+}
+.cw-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #12121a;
+  overflow: hidden;
+}
+.cw-remove-btn {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(10, 10, 15, 0.78);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cw-remove-btn:hover { background: #e50914; }
+.cw-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.cw-progress-fill {
+  height: 100%;
+  background: #e50914;
+}
+.upnext-section {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.upnext-section h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.upnext-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.upnext-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.upnext-card:hover { border-color: var(--primary); }
+.upnext-thumb-wrap {
+  width: 78px;
+  height: 48px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #14141d;
+}
+.upnext-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.upnext-info {
+  min-width: 0;
+  flex: 1;
+}
 
 /* ============================================================
    WATCH PARTY ONLINE INVITE STRIP + 1-SECOND CHAT INDICATOR
@@ -2318,4 +2462,45 @@ body[data-appearance="light"] .ny-countdown-card {
   text-decoration: underline;
 }
 
-
+.chip-red {
+  background: rgba(229, 9, 20, 0.2);
+  color: #fda4af;
+  border: 1px solid rgba(229, 9, 20, 0.45);
+}
+.media-trailer-row {
+  margin-top: 8px;
+}
+.media-trailer-btn {
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(229, 9, 20, 0.55);
+  background: rgba(229, 9, 20, 0.16);
+  color: #fecdd3;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.media-trailer-btn:hover {
+  background: #e50914;
+  color: #ffffff;
+  border-color: #e50914;
+}
+.trailer-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.trailer-actions-row.hidden {
+  display: none;
+}

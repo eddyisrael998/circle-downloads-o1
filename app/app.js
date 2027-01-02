@@ -73,6 +73,7 @@ const state = {
   profile: null,
   allProfiles: [],
   followingIds: new Set(),
+  savedPlayItemIds: new Set(),
   onlineUserIds: new Set(),
   presenceTimer: null,
   isAdmin: false,
@@ -109,9 +110,13 @@ const state = {
   activeConvId: null,
   activeMessages: [],
   activePlayerMedia: null,
+  activeTrailerMedia: null,
   editingPlayMedia: null,
   previewWatchedSec: 0,
   previewLastTickMs: 0,
+  lastSavedWatchPosSec: 0,
+  pendingSeekTargetSec: -1,
+  pendingSeekUntilMs: 0,
   activeSeriesEpisodes: [],
   mpesaTargetMedia: null,
   mpesaPremiumOnly: false,
@@ -700,6 +705,15 @@ function subscribeUserData(user) {
     }, () => {})
   );
 
+  // 1b-2. My List / Saved Play Items (syncs live across Android TV, Android Phone & PC/Laptop!)
+  state.unsubs.push(
+    onSnapshot(collection(db, "users", uid, "savedPlayItems"), (snap) => {
+      state.savedPlayItemIds = new Set(snap.docs.map((d) => d.id));
+      renderPlayCatalog();
+      refreshPlayerMyListButton();
+    }, () => {})
+  );
+
   // 1c. Real-Time Online Presence (for Watch Party online invites & profile green dot)
   const writeOwnPresence = () => {
     setDoc(doc(db, "presence", uid), {
@@ -893,21 +907,166 @@ function switchTab(tabId) {
 }
 
 // ============================================================
-// 4. CIRCLE PLAY CATALOG + PLAYER + LIVE M-PESA UNLOCK
+// 4. CIRCLE PLAY CATALOG + CONTINUE WATCHING + MY LIST + PLAYER
 // ============================================================
-function getVisiblePlayCatalog() {
+function watchProgressStorageKey() {
+  const uid = state.user?.uid || "guest";
+  return `circle_play_watch_progress_v1:${uid}`;
+}
+
+function loadWatchProgressMap() {
+  try {
+    const raw = localStorage.getItem(watchProgressStorageKey());
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function writeWatchProgressMap(map) {
+  try {
+    localStorage.setItem(watchProgressStorageKey(), JSON.stringify(map));
+  } catch (_) {}
+}
+
+function saveWatchProgress(mediaId, posSec, durSec) {
+  if (!state.user || !mediaId || !Number.isFinite(posSec) || !Number.isFinite(durSec) || durSec < 15) return;
+  const map = loadWatchProgressMap();
+  const fraction = posSec / durSec;
+  if (posSec < 5 || fraction >= 0.94) {
+    if (map[mediaId]) {
+      delete map[mediaId];
+      writeWatchProgressMap(map);
+    }
+    return;
+  }
+  map[mediaId] = {
+    positionSec: Math.floor(posSec),
+    durationSec: Math.floor(durSec),
+    updatedAtMs: Date.now()
+  };
+  writeWatchProgressMap(map);
+}
+
+function clearWatchProgress(mediaId) {
+  if (!mediaId) return;
+  const map = loadWatchProgressMap();
+  if (map[mediaId]) {
+    delete map[mediaId];
+    writeWatchProgressMap(map);
+  }
+}
+
+function getResumePositionSec(mediaId) {
+  if (!mediaId) return 0;
+  const entry = loadWatchProgressMap()[mediaId];
+  if (!entry) return 0;
+  const pos = Number(entry.positionSec || 0);
+  const dur = Number(entry.durationSec || 0);
+  if (pos < 5 || (dur > 0 && pos >= dur * 0.94)) return 0;
+  return pos;
+}
+
+function getContinueWatchingEntries(allVisible) {
+  const map = loadWatchProgressMap();
+  const byId = new Map(allVisible.map((m) => [m.id, m]));
+  return Object.entries(map)
+    .map(([id, entry]) => {
+      const media = byId.get(id);
+      if (!media || media.isSeriesContainer) return null;
+      const pos = Number(entry?.positionSec || 0);
+      const dur = Number(entry?.durationSec || 0);
+      if (pos < 5 || dur < 15 || pos >= dur * 0.94) return null;
+      return {
+        media,
+        positionSec: pos,
+        durationSec: dur,
+        fraction: Math.min(1, Math.max(0, pos / dur)),
+        remainingMin: Math.max(1, Math.ceil((dur - pos) / 60)),
+        updatedAtMs: Number(entry?.updatedAtMs || 0)
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.updatedAtMs - a.updatedAtMs)
+    .slice(0, 10);
+}
+
+function formatClockTime(totalSec) {
+  const s = Math.max(0, Math.floor(Number(totalSec || 0)));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = String(s % 60).padStart(2, "0");
+  return hrs > 0 ? `${hrs}:${String(mins).padStart(2, "0")}:${secs}` : `${mins}:${secs}`;
+}
+
+async function toggleSavedPlayItem(media) {
+  if (!state.user || !media?.id) return;
+  const uid = state.user.uid;
+  const currentlySaved = state.savedPlayItemIds.has(media.id);
+  const ref = doc(db, "users", uid, "savedPlayItems", media.id);
+  try {
+    if (currentlySaved) {
+      await deleteDoc(ref);
+      showToast(`Removed "${media.title || "Title"}" from My List`);
+    } else {
+      await setDoc(ref, {
+        userId: uid,
+        itemId: media.id,
+        itemType: "MEDIA",
+        createdAt: serverTimestamp()
+      });
+      showToast(`Added "${media.title || "Title"}" to My List`);
+    }
+  } catch (err) {
+    showToast(err?.message || "Could not update My List right now.");
+  }
+}
+
+function refreshPlayerMyListButton() {
+  const btn = $("player-mylist-btn");
+  const media = state.activePlayerMedia;
+  if (btn) {
+    if (!media) {
+      btn.classList.add("hidden");
+    } else {
+      btn.classList.remove("hidden");
+      const saved = state.savedPlayItemIds.has(media.id);
+      btn.textContent = saved ? "✓ In My List" : "＋ My List";
+      btn.className = saved ? "btn btn-green btn-xs" : "btn btn-soft btn-xs";
+    }
+  }
+  const tBtn = $("trailer-mylist-btn");
+  const tMedia = state.activeTrailerMedia;
+  if (tBtn && tMedia) {
+    const savedT = state.savedPlayItemIds.has(tMedia.id);
+    tBtn.textContent = savedT ? "✓ In My List" : "＋ My List";
+    tBtn.className = savedT ? "btn btn-green" : "btn btn-soft";
+  }
+}
+
+function getAllVisiblePlayMedia() {
   const uid = state.user?.uid || "";
-  const q = state.playSearch.trim().toLowerCase();
   return state.mediaItems.filter((item) => {
     const cat = String(item.category || "").toUpperCase();
     if (!["MOVIES", "SERIES", "CASUAL_VIDEOS", "SONGS", "PODCASTS"].includes(cat)) return false;
-    // Hide child series episodes from top-level cards (shown inside their parent Series)
-    if (cat === "SERIES" && !item.isSeriesContainer && item.seriesId) return false;
     const vis = String(item.visibility || "PUBLIC").toUpperCase();
-    const canSee = vis === "PUBLIC" || state.isAdmin || item.creatorId === uid ||
+    return vis === "PUBLIC" || state.isAdmin || item.creatorId === uid ||
       (Array.isArray(item.privateViewerIds) && item.privateViewerIds.includes(uid));
-    if (!canSee) return false;
-    if (state.playCategory !== "ALL" && cat !== state.playCategory) return false;
+  });
+}
+
+function getVisiblePlayCatalog() {
+  const q = state.playSearch.trim().toLowerCase();
+  return getAllVisiblePlayMedia().filter((item) => {
+    const cat = String(item.category || "").toUpperCase();
+    if (cat === "SERIES" && !item.isSeriesContainer && item.seriesId) return false;
+    if (state.playCategory === "MY_LIST") {
+      if (!state.savedPlayItemIds.has(item.id)) return false;
+    } else if (state.playCategory !== "ALL" && cat !== state.playCategory) {
+      return false;
+    }
     if (state.playCreatorFilterId && !isMovieOrSeries(item) && item.creatorId !== state.playCreatorFilterId) return false;
     if (q) {
       const creatorSearch = isMovieOrSeries(item) ? "" : (item.creatorName || "");
@@ -955,11 +1114,99 @@ async function toggleCreatorSubscribe(creatorId, creatorName = "Creator") {
   }
 }
 
+function buildPlayMediaCard(media) {
+  const card = el("article", "media-card");
+  const thumbWrap = el("div", "media-thumb-wrap");
+  if (media.coverUrl) {
+    const img = el("img", "media-thumb");
+    img.src = media.coverUrl;
+    img.alt = media.title || "";
+    img.loading = "lazy";
+    thumbWrap.appendChild(img);
+  } else {
+    const icon = media.category === "SONGS" ? "🎵" : (media.category === "PODCASTS" ? "🎙️" : "🎬");
+    thumbWrap.appendChild(el("div", "media-thumb-fallback", icon));
+  }
+
+  // Quick My List (+ / ✓) toggle button
+  const inList = state.savedPlayItemIds.has(media.id);
+  const listBtn = el("button", `media-mylist-btn${inList ? " saved" : ""}`, inList ? "✓" : "＋");
+  listBtn.type = "button";
+  listBtn.title = inList ? "Remove from My List" : "Add to My List";
+  listBtn.setAttribute("aria-label", listBtn.title);
+  listBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    toggleSavedPlayItem(media);
+  });
+  thumbWrap.appendChild(listBtn);
+
+  const paid = isPaidMedia(media);
+  const unlocked = isMediaUnlocked(media);
+  const badgeLabel = media.isSeriesContainer
+    ? (media.episodeCount > 0 ? `${media.episodeCount} EPS` : "SERIES")
+    : (!paid ? "FREE" : (unlocked ? "UNLOCKED" : `KSh ${effectivePriceKsh(media)}`));
+  const badgeClass = !paid || unlocked ? "chip chip-green media-badge"
+    : (media.isSeriesContainer ? "chip chip-violet media-badge" : "chip chip-gold media-badge");
+  thumbWrap.appendChild(el("span", badgeClass, badgeLabel));
+  card.appendChild(thumbWrap);
+
+  const body = el("div", "media-card-body");
+  body.appendChild(el("div", "media-title truncate", media.title || "Untitled"));
+  const hideUploader = isMovieOrSeries(media);
+  const meta = hideUploader
+    ? ([media.genre, media.releaseYear, media.trailerYoutubeId ? "Official Trailer" : ""].filter(Boolean).join(" • ") || media.category)
+    : ([media.genre || media.category].filter(Boolean).join(" • "));
+  body.appendChild(el("div", "media-meta truncate", meta));
+
+  // Casual Videos, Music & Podcasts show creator channel + Subscribe toggle (Movies & Series hide uploader)
+  if (!hideUploader && (media.creatorName || media.creatorId)) {
+    const creatorRow = el("div", "media-creator-row");
+    const creatorBtn = el("button", "media-creator-link", media.creatorName || "Creator");
+    creatorBtn.type = "button";
+    creatorBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (media.creatorId) openUserProfileModal(media.creatorId);
+    });
+    creatorRow.appendChild(creatorBtn);
+
+    if (media.creatorId && media.creatorId !== state.user?.uid) {
+      const isSub = state.followingIds.has(media.creatorId);
+      const subBtn = el("button", `creator-sub-chip${isSub ? " subscribed" : ""}`, isSub ? "Subscribed ✓" : "Subscribe");
+      subBtn.type = "button";
+      subBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        toggleCreatorSubscribe(media.creatorId, media.creatorName || "Creator");
+      });
+      creatorRow.appendChild(subBtn);
+    } else if (media.creatorId && media.creatorId === state.user?.uid) {
+      creatorRow.appendChild(el("span", "creator-own-pill", "Your Channel"));
+    }
+    body.appendChild(creatorRow);
+  }
+  // Direct Watch Trailer button on Movie & Series cards so users can preview the trailer before playing the movie
+  if (media.trailerYoutubeId) {
+    const trRow = el("div", "media-trailer-row");
+    const trBtn = el("button", "media-trailer-btn", "▶ Watch Trailer");
+    trBtn.type = "button";
+    trBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      openTrailerModal(media);
+    });
+    trRow.appendChild(trBtn);
+    body.appendChild(trRow);
+  }
+  card.appendChild(body);
+
+  card.addEventListener("click", () => openMediaPlayer(media));
+  return card;
+}
+
 function renderPlayCatalog() {
   const isCreatorTab = ["CASUAL_VIDEOS", "SONGS", "PODCASTS"].includes(state.playCategory);
   if (!isCreatorTab && state.playCreatorFilterId) {
     state.playCreatorFilterId = "";
   }
+  const allVisible = getAllVisiblePlayMedia();
   const items = getVisiblePlayCatalog();
   const heroSlot = $("play-hero-slot");
   const grid = $("play-grid");
@@ -998,14 +1245,8 @@ function renderPlayCatalog() {
     }
   }
 
-  if (items.length === 0) {
-    empty.classList.remove("hidden");
-    return;
-  }
-  empty.classList.add("hidden");
-
-  // Featured Hero when viewing ALL without search
-  if (state.playCategory === "ALL" && !state.playSearch.trim()) {
+  // Featured Hero + Continue Watching + My List shelves when viewing ALL without search
+  if (state.playCategory === "ALL" && !state.playSearch.trim() && items.length > 0) {
     const feat = items.find((i) => i.featured) || items.find((i) => i.category === "MOVIES") || items[0];
     if (feat) {
       const hero = el("div", "play-hero");
@@ -1031,6 +1272,13 @@ function renderPlayCatalog() {
       watchBtn.type = "button";
       watchBtn.addEventListener("click", () => openMediaPlayer(feat));
       actions.appendChild(watchBtn);
+
+      const inList = state.savedPlayItemIds.has(feat.id);
+      const heroListBtn = el("button", inList ? "btn btn-green" : "btn btn-soft", inList ? "✓ In My List" : "＋ My List");
+      heroListBtn.type = "button";
+      heroListBtn.addEventListener("click", () => toggleSavedPlayItem(feat));
+      actions.appendChild(heroListBtn);
+
       if (paid && !unlocked && !feat.isSeriesContainer) {
         const unlockBtn = el("button", "btn btn-gold", `Unlock KSh ${effectivePriceKsh(feat)} (M-PESA)`);
         unlockBtn.type = "button";
@@ -1047,79 +1295,126 @@ function renderPlayCatalog() {
       hero.appendChild(body);
       heroSlot.appendChild(hero);
     }
+
+    // Continue Watching Shelf
+    const cwEntries = getContinueWatchingEntries(allVisible);
+    if (cwEntries.length > 0) {
+      const cwSection = el("section", "play-shelf-section");
+      const cwHead = el("div", "play-shelf-header");
+      cwHead.appendChild(el("h3", "", "Continue Watching"));
+      cwHead.appendChild(el("span", "chip chip-red", `${cwEntries.length} in progress`));
+      cwSection.appendChild(cwHead);
+
+      const cwGrid = el("div", "cw-grid");
+      cwEntries.forEach((entry) => {
+        const m = entry.media;
+        const card = el("article", "cw-card");
+        const thumb = el("div", "cw-thumb-wrap");
+        if (m.coverUrl) {
+          const img = el("img", "media-thumb");
+          img.src = m.coverUrl;
+          img.alt = m.title || "";
+          img.loading = "lazy";
+          thumb.appendChild(img);
+        } else {
+          thumb.appendChild(el("div", "media-thumb-fallback", "▶"));
+        }
+        const rmBtn = el("button", "cw-remove-btn", "✕");
+        rmBtn.type = "button";
+        rmBtn.title = "Remove from Continue Watching";
+        rmBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          clearWatchProgress(m.id);
+          renderPlayCatalog();
+        });
+        thumb.appendChild(rmBtn);
+        thumb.appendChild(el("span", "chip chip-red media-badge", `${entry.remainingMin}m left`));
+
+        const track = el("div", "cw-progress-track");
+        const fill = el("div", "cw-progress-fill");
+        fill.style.width = `${Math.round(entry.fraction * 100)}%`;
+        track.appendChild(fill);
+        thumb.appendChild(track);
+        card.appendChild(thumb);
+
+        const body = el("div", "media-card-body");
+        body.appendChild(el("div", "media-title truncate", m.title || "Untitled"));
+        body.appendChild(el("div", "media-meta truncate", `Resume at ${formatClockTime(entry.positionSec)}`));
+        card.appendChild(body);
+        card.addEventListener("click", () => openMediaPlayer(m));
+        cwGrid.appendChild(card);
+      });
+      cwSection.appendChild(cwGrid);
+      heroSlot.appendChild(cwSection);
+    }
+
+    // My List Quick Shelf on Home
+    const myListItems = items.filter((m) => state.savedPlayItemIds.has(m.id));
+    if (myListItems.length > 0) {
+      const mlSection = el("section", "play-shelf-section");
+      const mlHead = el("div", "play-shelf-header");
+      mlHead.appendChild(el("h3", "", "My List"));
+      mlHead.appendChild(el("span", "chip chip-violet", `${myListItems.length} saved`));
+      mlSection.appendChild(mlHead);
+
+      const mlGrid = el("div", "media-grid");
+      myListItems.slice(0, 8).forEach((m) => mlGrid.appendChild(buildPlayMediaCard(m)));
+      mlSection.appendChild(mlGrid);
+      heroSlot.appendChild(mlSection);
+    }
   }
 
+  if (items.length === 0) {
+    empty.textContent = state.playCategory === "MY_LIST"
+      ? "Your My List is empty. Click ＋ on any movie, series, video, song, or podcast to save it here."
+      : "No titles match your filter yet.";
+    empty.classList.remove("hidden");
+    return;
+  }
+  empty.classList.add("hidden");
+
   items.forEach((media) => {
-    const card = el("article", "media-card");
-    const thumbWrap = el("div", "media-thumb-wrap");
-    if (media.coverUrl) {
-      const img = el("img", "media-thumb");
-      img.src = media.coverUrl;
-      img.alt = media.title || "";
-      img.loading = "lazy";
-      thumbWrap.appendChild(img);
-    } else {
-      const icon = media.category === "SONGS" ? "🎵" : (media.category === "PODCASTS" ? "🎙️" : "🎬");
-      thumbWrap.appendChild(el("div", "media-thumb-fallback", icon));
-    }
-
-    const paid = isPaidMedia(media);
-    const unlocked = isMediaUnlocked(media);
-    const badgeLabel = media.isSeriesContainer
-      ? (media.episodeCount > 0 ? `${media.episodeCount} EPS` : "SERIES")
-      : (!paid ? "FREE" : (unlocked ? "UNLOCKED" : `KSh ${effectivePriceKsh(media)}`));
-    const badgeClass = !paid || unlocked ? "chip chip-green media-badge"
-      : (media.isSeriesContainer ? "chip chip-violet media-badge" : "chip chip-gold media-badge");
-    thumbWrap.appendChild(el("span", badgeClass, badgeLabel));
-    card.appendChild(thumbWrap);
-
-    const body = el("div", "media-card-body");
-    body.appendChild(el("div", "media-title truncate", media.title || "Untitled"));
-    const hideUploader = isMovieOrSeries(media);
-    const meta = hideUploader
-      ? ([media.genre, media.releaseYear, media.trailerYoutubeId ? "Official Trailer" : ""].filter(Boolean).join(" • ") || media.category)
-      : ([media.genre || media.category].filter(Boolean).join(" • "));
-    body.appendChild(el("div", "media-meta truncate", meta));
-
-    // Casual Videos, Music & Podcasts show creator channel + Subscribe toggle (Movies & Series hide uploader)
-    if (!hideUploader && (media.creatorName || media.creatorId)) {
-      const creatorRow = el("div", "media-creator-row");
-      const creatorBtn = el("button", "media-creator-link", media.creatorName || "Creator");
-      creatorBtn.type = "button";
-      creatorBtn.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        if (media.creatorId) openUserProfileModal(media.creatorId);
-      });
-      creatorRow.appendChild(creatorBtn);
-
-      if (media.creatorId && media.creatorId !== state.user?.uid) {
-        const isSub = state.followingIds.has(media.creatorId);
-        const subBtn = el("button", `creator-sub-chip${isSub ? " subscribed" : ""}`, isSub ? "Subscribed ✓" : "Subscribe");
-        subBtn.type = "button";
-        subBtn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          toggleCreatorSubscribe(media.creatorId, media.creatorName || "Creator");
-        });
-        creatorRow.appendChild(subBtn);
-      }
-      body.appendChild(creatorRow);
-    }
-    card.appendChild(body);
-
-    card.addEventListener("click", () => openMediaPlayer(media));
-    grid.appendChild(card);
+    grid.appendChild(buildPlayMediaCard(media));
   });
 }
 
-function openTrailerByYoutubeId(ytId, title, subtitle, synopsis) {
+function openTrailerByYoutubeId(ytId, title, subtitle, synopsis, mediaObj = null) {
   const cleanId = extractYouTubeVideoId(ytId);
   if (!cleanId) return;
   try { $("player-video").pause(); } catch (_) {}
   try { $("player-audio").pause(); } catch (_) {}
+  state.activeTrailerMedia = mediaObj || null;
   $("trailer-modal-title").textContent = title || "Official Video";
-  $("trailer-modal-sub").textContent = subtitle || "Free Official Trailer • Watch before unlocking";
+  $("trailer-modal-sub").textContent = subtitle || "Free Official Trailer • Watch before playing";
   $("trailer-synopsis").textContent = synopsis || "";
   $("trailer-iframe").src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(cleanId)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+
+  const actionsRow = $("trailer-actions-row");
+  if (actionsRow) {
+    if (mediaObj) {
+      actionsRow.classList.remove("hidden");
+      const paid = isPaidMedia(mediaObj);
+      const unlocked = isMediaUnlocked(mediaObj);
+      const playBtn = $("trailer-play-movie-btn");
+      if (playBtn) {
+        playBtn.textContent = mediaObj.isSeriesContainer
+          ? "▶ Browse Episodes"
+          : (!paid || unlocked ? "▶ Play Movie Now" : "▶ Watch 3-Min Free Preview");
+      }
+      const unlockBtn = $("trailer-unlock-btn");
+      if (unlockBtn) {
+        if (paid && !unlocked && !mediaObj.isSeriesContainer) {
+          unlockBtn.textContent = `Unlock KSh ${effectivePriceKsh(mediaObj)} (M-PESA)`;
+          unlockBtn.classList.remove("hidden");
+        } else {
+          unlockBtn.classList.add("hidden");
+        }
+      }
+      refreshPlayerMyListButton();
+    } else {
+      actionsRow.classList.add("hidden");
+    }
+  }
   $("trailer-modal").classList.remove("hidden");
 }
 
@@ -1129,21 +1424,87 @@ function openTrailerModal(media) {
   openTrailerByYoutubeId(
     ytId,
     `${media.title || "Movie"} — Official Trailer`,
-    media.trailerTitle || "Free Official Trailer • Watch before unlocking",
-    media.description || ""
+    media.trailerTitle || "Free Official Trailer • Watch before playing",
+    media.description || "",
+    media
   );
 }
 
 function closeTrailerModal() {
+  state.activeTrailerMedia = null;
   $("trailer-iframe").src = "about:blank";
+  $("trailer-actions-row")?.classList.add("hidden");
   $("trailer-modal").classList.add("hidden");
 }
 
+function renderPlayerUpNext(currentMedia) {
+  const sec = $("player-upnext-section");
+  const listEl = $("player-upnext-list");
+  if (!sec || !listEl) return;
+  clearNode(listEl);
+  if (!currentMedia || currentMedia.isSeriesContainer) {
+    sec.classList.add("hidden");
+    return;
+  }
+  const cat = String(currentMedia.category || "").toUpperCase();
+  const candidates = getAllVisiblePlayMedia()
+    .filter((m) => m.id !== currentMedia.id && !m.isSeriesContainer && (!m.seriesId || m.seriesId === currentMedia.seriesId))
+    .sort((a, b) => {
+      const sameCatA = String(a.category || "").toUpperCase() === cat ? 1 : 0;
+      const sameCatB = String(b.category || "").toUpperCase() === cat ? 1 : 0;
+      return sameCatB - sameCatA;
+    })
+    .slice(0, 6);
+
+  if (candidates.length === 0) {
+    sec.classList.add("hidden");
+    return;
+  }
+
+  candidates.forEach((item) => {
+    const tile = el("button", "upnext-card");
+    tile.type = "button";
+    const imgWrap = el("div", "upnext-thumb-wrap");
+    if (item.coverUrl) {
+      const img = el("img");
+      img.src = item.coverUrl;
+      img.alt = item.title || "";
+      imgWrap.appendChild(img);
+    } else {
+      imgWrap.appendChild(el("div", "media-thumb-fallback", "▶"));
+    }
+    tile.appendChild(imgWrap);
+
+    const info = el("div", "upnext-info");
+    info.appendChild(el("div", "strong small truncate", item.title || "Untitled"));
+    const hideUp = isMovieOrSeries(item);
+    const subText = hideUp
+      ? ([item.genre, item.releaseYear].filter(Boolean).join(" • ") || item.category)
+      : ([item.creatorName || "Creator", item.genre || item.category].filter(Boolean).join(" • "));
+    info.appendChild(el("div", "tiny muted truncate", subText));
+    tile.appendChild(info);
+
+    tile.addEventListener("click", () => openMediaPlayer(item));
+    listEl.appendChild(tile);
+  });
+  sec.classList.remove("hidden");
+}
+
 function openMediaPlayer(media) {
+  // Save progress of any previously playing item before switching
+  const prevMedia = state.activePlayerMedia;
+  const prevEl = getActiveMediaElement();
+  if (prevMedia && prevEl && !prevMedia.isSeriesContainer && (!isPaidMedia(prevMedia) || isMediaUnlocked(prevMedia))) {
+    saveWatchProgress(prevMedia.id, prevEl.currentTime, prevEl.duration);
+  }
+
   pauseInlineFeedMedia();
   state.activePlayerMedia = media;
   state.previewWatchedSec = 0;
   state.previewLastTickMs = 0;
+  state.lastSavedWatchPosSec = 0;
+  state.pendingSeekTargetSec = -1;
+  state.pendingSeekUntilMs = 0;
   if (state.seriesUnsub) { try { state.seriesUnsub(); } catch (_) {} state.seriesUnsub = null; }
 
   const modal = $("player-modal");
@@ -1163,6 +1524,7 @@ function openMediaPlayer(media) {
     : [media.creatorName, media.genre, media.category].filter(Boolean).join(" • ");
   $("player-description").textContent = media.description || "";
   refreshPlayerCreatorBar();
+  refreshPlayerMyListButton();
   lockOverlay.classList.add("hidden");
 
   if (media.trailerYoutubeId) {
@@ -1192,6 +1554,7 @@ function openMediaPlayer(media) {
     videoEl.classList.add("hidden");
     audioWrap.classList.add("hidden");
     $("player-transport-bar")?.classList.add("hidden");
+    $("player-upnext-section")?.classList.add("hidden");
     previewPill.classList.add("hidden");
     unlockBtn.classList.add("hidden");
     dlBtn.classList.add("hidden");
@@ -1206,7 +1569,9 @@ function openMediaPlayer(media) {
   const paid = isPaidMedia(media);
   const unlocked = isMediaUnlocked(media);
   const enforcePreview = paid && !unlocked;
-  const streamUrl = (enforcePreview && media.previewUrl) ? media.previewUrl : (media.mediaUrl || media.previewUrl || "");
+  // Always prefer full mediaUrl (preview timer enforces the 3-min window cleanly)
+  const streamUrl = media.mediaUrl || media.previewUrl || "";
+  const resumeSec = enforcePreview ? 0 : getResumePositionSec(media.id);
 
   if (enforcePreview) {
     previewPill.classList.remove("hidden");
@@ -1225,6 +1590,7 @@ function openMediaPlayer(media) {
     dlBtn.classList.add("hidden");
   }
 
+  const targetEl = isAudioOnlyMedia(media) ? audioEl : videoEl;
   if (isAudioOnlyMedia(media)) {
     videoEl.classList.add("hidden");
     audioWrap.classList.remove("hidden");
@@ -1233,7 +1599,6 @@ function openMediaPlayer(media) {
     $("player-audio-title").textContent = media.title || "Audio Track";
     audioEl.playbackRate = 1;
     audioEl.src = streamUrl;
-    audioEl.play().catch(() => {});
   } else {
     audioWrap.classList.add("hidden");
     videoEl.classList.remove("hidden");
@@ -1241,9 +1606,21 @@ function openMediaPlayer(media) {
     videoEl.playbackRate = 1;
     videoEl.poster = media.coverUrl || "";
     videoEl.src = streamUrl;
-    videoEl.play().catch(() => {});
   }
+
+  if (resumeSec >= 5) {
+    targetEl.addEventListener("loadedmetadata", () => {
+      if (state.activePlayerMedia?.id !== media.id) return;
+      if (Number.isFinite(targetEl.duration) && resumeSec < targetEl.duration - 3) {
+        try { targetEl.currentTime = resumeSec; } catch (_) {}
+        showPlayerSeekToast(`▶ Resumed at ${formatClockTime(resumeSec)}`);
+      }
+    }, { once: true });
+  }
+  targetEl.play().catch(() => {});
+
   updatePlayerTransportControls();
+  renderPlayerUpNext(media);
 
   // Record view non-blocking
   updateDoc(doc(db, "playMedia", media.id), {
@@ -1321,6 +1698,11 @@ function refreshActivePlayerUnlockState() {
 }
 
 function closeMediaPlayer() {
+  const media = state.activePlayerMedia;
+  const mediaEl = getActiveMediaElement();
+  if (media && mediaEl && !media.isSeriesContainer && (!isPaidMedia(media) || isMediaUnlocked(media))) {
+    saveWatchProgress(media.id, mediaEl.currentTime, mediaEl.duration);
+  }
   if (document.fullscreenElement) {
     try { document.exitFullscreen(); } catch (_) {}
   }
@@ -1333,6 +1715,7 @@ function closeMediaPlayer() {
   $("player-modal").classList.add("hidden");
   state.activePlayerMedia = null;
   if (state.seriesUnsub) { try { state.seriesUnsub(); } catch (_) {} state.seriesUnsub = null; }
+  renderPlayCatalog();
 }
 
 const PLAYBACK_SPEEDS = [1, 1.25, 1.5, 2, 0.75];
@@ -1350,7 +1733,7 @@ function showPlayerSeekToast(label) {
   toastEl.textContent = label;
   toastEl.classList.remove("hidden");
   clearTimeout(seekToastTimer);
-  seekToastTimer = setTimeout(() => toastEl.classList.add("hidden"), 750);
+  seekToastTimer = setTimeout(() => toastEl.classList.add("hidden"), 850);
 }
 
 function getPreviewLimitSecFor(mediaEl) {
@@ -1384,17 +1767,21 @@ function seekActivePlayer(deltaSec) {
   const mediaEl = getActiveMediaElement();
   if (!media || !mediaEl) return;
 
-  const current = Number.isFinite(mediaEl.currentTime) ? mediaEl.currentTime : 0;
+  const now = performance.now();
+  const baseSec = (state.pendingSeekTargetSec >= 0 && now < state.pendingSeekUntilMs)
+    ? state.pendingSeekTargetSec
+    : (Number.isFinite(mediaEl.currentTime) ? mediaEl.currentTime : 0);
   const dur = Number.isFinite(mediaEl.duration) && mediaEl.duration > 0 ? mediaEl.duration : Infinity;
-  const target = Math.max(0, Math.min(dur, current + deltaSec));
+  const target = Math.max(0, Math.min(dur, baseSec + deltaSec));
 
-  // Enforce the exact same 3-minute Free Preview boundary as Android Phone!
+  // Enforce the exact same 3-minute Free Preview boundary as Android Phone & TV!
   if (isPaidMedia(media) && !isMediaUnlocked(media)) {
     const limitSec = getPreviewLimitSecFor(mediaEl);
     if (target >= limitSec) {
       try { mediaEl.currentTime = limitSec; } catch (_) {}
       mediaEl.pause();
       state.previewWatchedSec = limitSec;
+      state.pendingSeekTargetSec = -1;
       $("player-preview-pill").textContent = "Free Preview • 0:00 left";
       $("player-lock-overlay").classList.remove("hidden");
       showPlayerSeekToast("🔒 Preview limit reached");
@@ -1403,6 +1790,8 @@ function seekActivePlayer(deltaSec) {
     }
   }
 
+  state.pendingSeekTargetSec = target;
+  state.pendingSeekUntilMs = now + 1200;
   try { mediaEl.currentTime = target; } catch (_) {}
   showPlayerSeekToast(deltaSec > 0 ? `⏩ +${deltaSec}s` : `⏪ ${deltaSec}s`);
   updatePlayerTransportControls();
@@ -1461,7 +1850,17 @@ function setupPlayerPreviewGuard() {
   const tickGuard = (mediaEl) => {
     const media = state.activePlayerMedia;
     if (!media || media.isSeriesContainer) return;
-    if (!isPaidMedia(media) || isMediaUnlocked(media)) return;
+
+    // Save Continue Watching progress every 3 seconds of movement for unlocked/free items
+    if (!isPaidMedia(media) || isMediaUnlocked(media)) {
+      const cur = Number.isFinite(mediaEl.currentTime) ? mediaEl.currentTime : 0;
+      const dur = Number.isFinite(mediaEl.duration) ? mediaEl.duration : 0;
+      if (dur >= 15 && cur >= 5 && Math.abs(cur - state.lastSavedWatchPosSec) >= 3) {
+        state.lastSavedWatchPosSec = cur;
+        saveWatchProgress(media.id, cur, dur);
+      }
+      return;
+    }
 
     const now = performance.now();
     if (!mediaEl.paused && !mediaEl.ended) {
@@ -1475,7 +1874,6 @@ function setupPlayerPreviewGuard() {
     }
 
     const limitSec = getPreviewLimitSecFor(mediaEl);
-    // Lock immediately if user scrubs or fast-forwards past the 3-minute free preview window
     if (Number.isFinite(mediaEl.currentTime) && mediaEl.currentTime >= limitSec) {
       state.previewWatchedSec = limitSec;
     }
@@ -1508,13 +1906,21 @@ function setupPlayerPreviewGuard() {
     });
     m.addEventListener("pause", () => {
       state.previewLastTickMs = 0;
+      const media = state.activePlayerMedia;
+      if (media && !media.isSeriesContainer && (!isPaidMedia(media) || isMediaUnlocked(media))) {
+        saveWatchProgress(media.id, m.currentTime, m.duration);
+      }
       updatePlayerTransportControls();
     });
     m.addEventListener("seeking", () => {
       state.previewLastTickMs = 0;
       tickGuard(m);
     });
-    m.addEventListener("ended", () => updatePlayerTransportControls());
+    m.addEventListener("ended", () => {
+      const media = state.activePlayerMedia;
+      if (media && !media.isSeriesContainer) clearWatchProgress(media.id);
+      updatePlayerTransportControls();
+    });
   });
 
   // Double-click left/right side of movie video to jump -10s / +10s just like on Phone!
@@ -3460,6 +3866,9 @@ function bindEvents() {
   $("new-chat-search")?.addEventListener("input", (e) => handleNewChatSearch(e.target.value));
 
   $("player-close-btn").addEventListener("click", closeMediaPlayer);
+  $("player-mylist-btn")?.addEventListener("click", () => {
+    if (state.activePlayerMedia) toggleSavedPlayItem(state.activePlayerMedia);
+  });
   $("player-download-btn")?.addEventListener("click", handleConcurrentMediaDownload);
   $("player-creator-open-btn")?.addEventListener("click", () => {
     const cid = state.activePlayerMedia?.creatorId;
@@ -3518,6 +3927,19 @@ function bindEvents() {
     }
   });
   $("trailer-close-btn").addEventListener("click", closeTrailerModal);
+  $("trailer-play-movie-btn")?.addEventListener("click", () => {
+    const media = state.activeTrailerMedia;
+    closeTrailerModal();
+    if (media) openMediaPlayer(media);
+  });
+  $("trailer-mylist-btn")?.addEventListener("click", () => {
+    if (state.activeTrailerMedia) toggleSavedPlayItem(state.activeTrailerMedia);
+  });
+  $("trailer-unlock-btn")?.addEventListener("click", () => {
+    const media = state.activeTrailerMedia;
+    closeTrailerModal();
+    if (media) openMpesaModal(media, false);
+  });
   $("player-unlock-btn").addEventListener("click", () => {
     if (state.activePlayerMedia) openMpesaModal(state.activePlayerMedia, false);
   });
